@@ -314,8 +314,11 @@ layouts still need the `{"mod": "photocard"}` block removed by hand.
 
 ## Troubleshooting
 
-- **No panel after installing.** You were on a built-in layout. Follow the steps under
-  [Install](#install), or run the installer with `-CopyLayout` / `--copy-layout`.
+- **No panel after installing, or `unknown command "photocard.settings"`.** Mod commands
+  only work while a copy of the panel is shown. If you are on a built-in layout, run the
+  installer again with `-CopyLayout` / `--copy-layout`, or run **Duplicate layout** from
+  the palette. If you are already on a personal layout, the panel may be hidden: run
+  **Photocard: show or hide panel**.
 - **Photos look cropped.** That is **Fill the card**. Choose **Whole photo** in settings to
   see the entire image.
 - **A photo doesn't appear.** Check that it is JPG, PNG, WebP, GIF, BMP or SVG, and run

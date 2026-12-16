@@ -2,6 +2,12 @@
 
 ## 0.2.0 (unreleased)
 
+**Installers**
+- The built-in layout check and `-CopyLayout` / `--copy-layout` now run whenever Photocard
+  isn't docked in any personal layout yet, not only on the very first copy. Re-running the
+  installer after a non-interactive run or while Herdr wasn't running now warns clearly or
+  clones the layout when `-CopyLayout` / `--copy-layout` is passed.
+
 **Fold the panel**
 - The header's hide button is now a fold button. The panel folds to a thin strip, like
   Herdr's sidebar, and the strip's button brings it back at its last width. Before, a

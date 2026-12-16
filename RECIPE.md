@@ -10,6 +10,10 @@ and the card's text.
 
 > **For agents adding this mod:**
 > - Copying `mods/photocard/` is all the panel needs.
+> - Herdr's built-in layouts (`main`, `terminals`, `win98`) are read-only, so a new mod
+>   can't dock into them. If `herdr-app status` reports one, ask the person before running
+>   `herdr-app do layout.clone '{"name":"<layout>"}'` (or running the installer with
+>   `-CopyLayout` / `--copy-layout`).
 > - The Session goal card's Claude Code hook is optional, and it edits
 >   `~/.claude/settings.json`. Ask the person first. If they agree, run
 >   `node ~/.config/herdr-app/mods/photocard/hook/setup.mjs install`.

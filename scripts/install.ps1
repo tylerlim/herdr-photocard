@@ -2,9 +2,9 @@
 # Your photos live in <app home>\photocard\photos and are never touched.
 #   powershell -ExecutionPolicy Bypass -File scripts\install.ps1 [-CopyLayout | -NoLayoutCopy] [-GoalHook | -NoGoalHook]
 param(
-    # On first install from a built-in layout: switch to a personal copy without asking.
+    # When Herdr is showing a built-in layout: switch to a personal copy without asking.
     [switch]$CopyLayout,
-    # On first install from a built-in layout: don't copy it (the panel then can't dock by itself).
+    # When Herdr is showing a built-in layout: don't copy it (the panel then can't dock by itself).
     [switch]$NoLayoutCopy,
     # Show Claude Code's task list on the Session goal card: adds a hook to Claude Code's settings without asking.
     [switch]$GoalHook,
@@ -23,7 +23,6 @@ if (-not (Test-Path (Join-Path $appHome 'mods'))) {
 $target = Join-Path $appHome 'mods\photocard'
 $staging = Join-Path $appHome '.photocard-staging'
 $previous = Join-Path $appHome '.photocard-old'
-$firstInstall = -not (Test-Path $target)
 $app = Get-Command herdr-app -ErrorAction SilentlyContinue
 $claudeDir = if ($env:CLAUDE_CONFIG_DIR) { $env:CLAUDE_CONFIG_DIR } else { Join-Path $HOME '.claude' }
 $claudeSettings = Join-Path $claudeDir 'settings.json'
@@ -64,6 +63,19 @@ function Remove-Folder([string]$Path) {
     if ($item.LinkType) { $item.Delete() } else { Remove-Item -Recurse -Force $Path }
 }
 
+function Test-DockedInPersonalLayout([string]$AppHome) {
+    $layoutDir = Join-Path $AppHome 'layouts'
+    foreach ($file in @(Get-ChildItem -Path $layoutDir -Filter '*.json' -File -ErrorAction SilentlyContinue)) {
+        if ($file.BaseName -in $builtInLayouts) { continue }
+        try {
+            if ([System.IO.File]::ReadAllText($file.FullName) -match '"mod"\s*:\s*"photocard"') { return $true }
+        } catch {
+            continue
+        }
+    }
+    return $false
+}
+
 function Confirm-LayoutCopy([string]$Layout) {
     if ($CopyLayout) { return $true }
     if ($NoLayoutCopy) { return $false }
@@ -73,9 +85,14 @@ function Confirm-LayoutCopy([string]$Layout) {
 }
 
 # A new mod docks itself into the shown layout, but Herdr's own layouts are read-only.
-if ($firstInstall -and $app) {
+# Check whenever Photocard isn't in any personal layout yet (or -CopyLayout was asked for),
+# not only on the first copy: a non-interactive first run or a closed app leaves the mod on
+# disk without docking it.
+if (($CopyLayout -or -not (Test-DockedInPersonalLayout $appHome)) -and $app) {
     $status = Invoke-HerdrApp @('status')
-    $layout = if ($status.ExitCode -eq 0 -and $status.Output) { ($status.Output | ConvertFrom-Json).layout } else { $null }
+    $layout = if ($status.ExitCode -eq 0 -and $status.Output) {
+        try { ($status.Output | ConvertFrom-Json).layout } catch { $null }
+    } else { $null }
     if (-not $layout) {
         Write-Warning "Herdr isn't running. Start it before installing so the panel can dock on the right."
     } elseif ($layout -in $builtInLayouts) {
@@ -88,8 +105,9 @@ if ($firstInstall -and $app) {
                 Write-Warning "Couldn't copy the '$layout' layout: $($clone.Output)"
             }
         } else {
-            Write-Warning ("The panel can't dock into the built-in '$layout' layout. To show it: run 'Duplicate layout' " +
-                "from the palette, delete $target, then run this installer again.")
+            Write-Warning ("The panel can't dock into the built-in '$layout' layout, so it won't appear (and its " +
+                "palette commands won't work) until you switch to a personal layout. Run again with -CopyLayout, " +
+                "or run 'Duplicate layout' from the palette.")
         }
     }
 }

@@ -61,8 +61,23 @@ has_node() {
     node -e "process.exit(+process.versions.node.split('.')[0] >= 18 ? 0 : 1)" >/dev/null 2>&1
 }
 
+has_docked_layout() {
+  for file in "$app_home"/layouts/*.json; do
+    [ -f "$file" ] || continue
+    name=$(basename "$file" .json)
+    case "$name" in main|terminals|win98) continue ;; esac
+    if grep -Eq '"mod"[[:space:]]*:[[:space:]]*"photocard"' "$file" 2>/dev/null; then
+      return 0
+    fi
+  done
+  return 1
+}
+
 # A new mod docks itself into the shown layout, but Herdr's own layouts are read-only.
-if [ ! -e "$target" ] && command -v herdr-app >/dev/null 2>&1; then
+# Check whenever Photocard isn't in any personal layout yet (or --copy-layout was asked for),
+# not only on the first copy: a non-interactive first run or a closed app leaves the mod on
+# disk without docking it.
+if command -v herdr-app >/dev/null 2>&1 && { [ "$layout_copy" = yes ] || ! has_docked_layout; }; then
   layout=$(herdr-app status 2>/dev/null | sed -n 's/^ *"layout": *"\([^"]*\)".*/\1/p' | head -n 1)
   case "$layout" in
     "") echo "Herdr isn't running. Start it before installing so the panel can dock on the right." >&2 ;;
@@ -75,7 +90,7 @@ if [ ! -e "$target" ] && command -v herdr-app >/dev/null 2>&1; then
           echo "Couldn't copy the '$layout' layout." >&2
         fi
       else
-        echo "The panel can't dock into the built-in '$layout' layout. To show it: run 'Duplicate layout' from the palette, delete $target, then run this installer again." >&2
+        echo "The panel can't dock into the built-in '$layout' layout, so it won't appear (and its palette commands won't work) until you switch to a personal layout. Run again with --copy-layout, or run 'Duplicate layout' from the palette." >&2
       fi ;;
   esac
 fi
