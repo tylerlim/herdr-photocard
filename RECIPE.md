@@ -235,8 +235,11 @@ mint bubbles, peach sunset).
 - **`image()` loads only from the app folder.** Picked files are copied in.
   `fs.readFile` can't read outside the home folder, hence the copy fallback.
 - **Adding photos under `mods/<name>/` would reload the mod.** Keep photos elsewhere.
-- **Built-in layouts are read-only.** A mod first seen while one is shown doesn't dock.
-  The installer offers to duplicate the layout first.
+- **Built-in layouts are read-only.** A mod installed while one is shown doesn't dock, so
+  its palette `<mod>.<command>` actions fail with `unknown command` until the layout is
+  duplicated. The installer checks whether Photocard is in any personal `layouts/*.json`
+  and offers to duplicate the layout (or honors `-CopyLayout` / `--copy-layout`) until it
+  is docked.
 - **A layout block whose mod is missing** can make Herdr fall back to the default
   layout. So `scripts/uninstall.*` removes the `photocard` block from the person's own
   `layouts/*.json` before deleting the mod:

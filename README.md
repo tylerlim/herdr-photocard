@@ -80,16 +80,18 @@ The panel appears on the right. Run the installer again to update; your photos a
 kept.
 
 > **Herdr's built-in layouts.** The built-in layouts (Herdr, Terminals, Herdr 98) are
-> read-only, so a new panel can't dock into them. If one is showing, the installer
-> asks whether to switch you to your own copy of it. Ctrl+Shift+L switches back.
+> read-only, so a new panel can't dock into them (and palette commands like
+> `photocard.settings` won't work until a copy of the panel is shown). If one is showing
+> and Photocard isn't in any personal layout yet, the installer asks whether to switch you
+> to your own copy of it. Ctrl+Shift+L switches back.
 >
-> To answer in advance, pass `-CopyLayout` or `-NoLayoutCopy` (Windows), or
-> `--copy-layout` or `--no-layout-copy` (macOS and Linux).
+> To answer in advance — or when running non-interactively (such as through a coding
+> agent) — pass `-CopyLayout` or `-NoLayoutCopy` (Windows), or `--copy-layout` or
+> `--no-layout-copy` (macOS and Linux). Re-running with `-CopyLayout` / `--copy-layout`
+> also works after an earlier install that skipped copying the layout.
 >
-> If you installed by hand and see no panel:
-> 1. Run **Duplicate layout** from the palette.
-> 2. Delete `~/.config/herdr-app/mods/photocard`.
-> 3. Install again.
+> If you installed by hand while on a built-in layout and see no panel, run **Duplicate
+> layout** from the palette (or run the installer with `-CopyLayout` / `--copy-layout`).
 
 ## Use it
 
@@ -346,7 +348,7 @@ layouts still need the `{"mod": "photocard"}` block removed by hand.
 ## Development
 
 ```sh
-npm test            # tests (node:test): the panel's logic, the goal card, the Claude Code hook
+npm test            # tests (node:test): the panel's logic, the goal card, the Claude Code hook, the installer
 npm run coverage    # with a coverage report (80% line minimum)
 ```
 
