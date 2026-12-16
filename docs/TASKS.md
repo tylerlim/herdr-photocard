@@ -51,3 +51,31 @@
 - [x] Open-source files: LICENSE, CONTRIBUTING, SECURITY, CHANGELOG, issue and PR templates, test workflow
 - [x] v0.1.0 created as a draft release
 - [ ] Owner reviews the repo, then makes it public and publishes the v0.1.0 draft (herdr.dev/mods lists it within the hour)
+
+# Session goal card (0.2.0, branch `feat/session-goal`)
+
+See [SESSION_GOAL_PLAN.md](SESSION_GOAL_PLAN.md).
+
+## Phase A: Plan
+- [x] Research: Claude Code task tools and hooks (docs plus your own transcripts), Herdr `panes()` / `agents()` / theme colors
+- [x] SESSION_GOAL_PLAN.md and this task list, committed before any code
+
+## Phase B: Hook side, test-first
+- [ ] Tests for `hook/goal-state.mjs` (RED), then the code (GREEN)
+- [ ] Tests for `hook/claude-settings.mjs` (RED), then the code (GREEN)
+- [ ] `hook/photocard-goal.mjs` and `hook/setup.mjs`, with integration tests in temporary folders
+
+## Phase C: Panel side, test-first
+- [ ] Tests for `session.js` and the new settings (RED), then the code (GREEN)
+- [ ] `goalcard.js`, room for it in `panel.js`, watching goal files, the minute refresh
+- [ ] Settings: SESSION GOAL section (show, cheer points, hook status)
+
+## Phase D: Install and docs
+- [ ] Installers: the opt-in hook question and flags; uninstallers remove the hook first
+- [ ] README, RECIPE, CHANGELOG 0.2.0, preview (demo pane and sample tasks only)
+
+## Phase E: Verify and save
+- [ ] Coverage of 80% or more; `herdr-app check`; live tests in the app
+- [ ] Code review agent; fix CRITICAL and HIGH findings
+- [ ] `/verify`, commit, push the branch (the repo stays private)
+- [ ] Ask before adding the hook to the real `~/.claude/settings.json`
