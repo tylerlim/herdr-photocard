@@ -58,6 +58,7 @@ See [SESSION_GOAL_PLAN.md](SESSION_GOAL_PLAN.md).
 
 ## Phase A: Plan
 - [x] Research: Claude Code task tools and hooks (docs plus your own transcripts), Herdr `panes()` / `agents()` / theme colors
+- [x] GitHub prior art (after the build): claude-plugin-fizzy (a hook on the task tool, like ours) and cc-todos (matches by folder, like ours). claude-code-todo-fix showed newer models need `CLAUDE_CODE_ENABLE_TODO_TOOLS=1`, now documented
 - [x] SESSION_GOAL_PLAN.md and this task list, committed before any code
 
 ## Phase B: Hook side, test-first

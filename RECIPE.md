@@ -8,6 +8,15 @@ and the card's text.
 
 ![Photocard](preview.png)
 
+> **For agents adding this mod:**
+> - Copying `mods/photocard/` is all the panel needs.
+> - The Session goal card's Claude Code hook is optional, and it edits
+>   `~/.claude/settings.json`. Ask the person first. If they agree, run
+>   `node ~/.config/herdr-app/mods/photocard/hook/setup.mjs install`.
+> - On newer Claude models, task lists also need `CLAUDE_CODE_ENABLE_TODO_TOOLS=1` in
+>   Claude Code's settings `env`. That changes Claude's tools, so it's also the
+>   person's call.
+
 ## What you see
 
 **The panel.** A full-height column docked on the right, 300 px wide, on the theme's

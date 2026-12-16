@@ -44,6 +44,10 @@ transcripts, and herdr-app 0.1.21 types.
   used them.
 - Only 1 of the user's 123 recent sessions used task tools. **The card must look complete
   without a checklist.**
+- *Found later (GitHub search, confirmed in Claude Code's changelog):* since 2.1.268 the
+  task tools are offered only on Claude 3.x, Opus 4.0–4.7, Sonnet 4.0–4.6 and Haiku 4.5.
+  On newer models, such as the user's Opus 5.5, they need `CLAUDE_CODE_ENABLE_TODO_TOOLS=1`.
+  That is why task lists were so rare.
 
 **Claude Code hooks**
 - A `PostToolUse` hook with `"matcher": "TaskCreate|TaskUpdate|TodoWrite"` (exact names)

@@ -46,6 +46,11 @@ Requires the Herdr desktop app (`herdr-app`) 0.1.21 or newer.
 from github.com/tylerlim/herdr-photocard"*. The app's own `AGENTS.md` tells agents how
 to add shared mods.
 
+Installed this way, only the mod folder is copied, so the Session goal card shows live
+status but not Claude Code's task list. To add the list later, run
+`node ~/.config/herdr-app/mods/photocard/hook/setup.mjs install`, or ask your agent to.
+See [Turning the task list on](#turning-the-task-list-on).
+
 **Or run the installer.** Keep Herdr running while you do this:
 
 ```powershell
@@ -151,6 +156,22 @@ agents.
 
 Claude writes a task list only for multi-step work, so many sessions show status only.
 That's normal.
+
+> **Newer Claude models don't make task lists unless you turn them on.** Since Claude
+> Code 2.1.268, the task tools (`TaskCreate`, `TaskUpdate`, `TodoWrite`) are offered
+> only on Claude 3.x, Opus 4.0–4.7, Sonnet 4.0–4.6 and Haiku 4.5. That's from
+> [Claude Code's changelog](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md).
+>
+> On Opus 4.8, Sonnet 5, Opus 5.5 and other newer models, the hook has nothing to show
+> until you turn the tools back on. Add this to Claude Code's `settings.json`:
+>
+> ```json
+> { "env": { "CLAUDE_CODE_ENABLE_TODO_TOOLS": "1" } }
+> ```
+>
+> Merge it into the file's existing `"env"` section if it has one, then restart Claude
+> Code. Photocard's installer doesn't change this for you, because it changes which
+> tools Claude has.
 
 ### Why the task list needs a hook
 
@@ -301,7 +322,9 @@ layouts still need the `{"mod": "photocard"}` block removed by hand.
   to your layout's `children` in `~/.config/herdr-app/layouts/<name>.json`:
   `{ "id": "photocard", "type": "block", "content": { "mod": "photocard" }, "size": { "px": 300 } }`.
 - **The goal card shows no tasks.** Claude Code writes a task list only for multi-step
-  work. Check that **Settings › Session goal › Claude Code** says *Connected*. Claude Code
+  work. On newer models it writes none at all until you set
+  `CLAUDE_CODE_ENABLE_TODO_TOOLS=1`; see [Which AI agents work](#which-ai-agents-work).
+  Check that **Settings › Session goal › Claude Code** says *Connected*. Claude Code
   normally picks up a new hook without a restart. If tasks still don't appear, restart
   the session. Tasks created before the hook was added appear once they change. The card
   matches by folder, so the agent's pane must be in the folder Claude Code was started in.

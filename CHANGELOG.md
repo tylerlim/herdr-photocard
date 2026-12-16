@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.2.0
+## 0.2.0 (unreleased)
 
 **Session goal card**
 - A card under the photo follows the agent you're looking at. It shows the session's
@@ -17,6 +17,10 @@
   - whether the hook is connected
 - The installers ask before adding the hook. To answer in advance, pass `-GoalHook` /
   `-NoGoalHook` or `--goal-hook` / `--no-goal-hook`.
+- Install through an agent (Herdr's shared-mod process copies only the mod folder)
+  keeps the card on live status. The README shows how to add the hook afterwards.
+- The README notes that Claude Code 2.1.268+ offers task lists only on older models.
+  On newer ones, set `CLAUDE_CODE_ENABLE_TODO_TOOLS=1`.
 - The uninstallers remove the hook first, keeping a backup of Claude Code's settings.
   Only Photocard's own entries are changed.
 
