@@ -2,7 +2,8 @@
 
 A photo gallery panel for the [Herdr](https://herdr.dev) desktop app. It shows a framed
 "photocard" on the right side of your window and changes the photo on its own, with a
-slide or fade animation.
+slide or fade animation. Under the photo, a **Session goal card** follows the agent
+you're looking at: its live status, and for Claude Code its task list and progress.
 
 ![Photocard: the panel with its Session goal card, next to the settings page](preview.png)
 
