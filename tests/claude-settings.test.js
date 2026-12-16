@@ -67,6 +67,14 @@ describe("withoutGoalHooks", () => {
     assert.deepEqual(out, theirs);
   });
 
+  test("keeps the order of the user's keys", () => {
+    const middle = { model: "opus", hooks: theirs.hooks, tui: "fullscreen" };
+    const round = withoutGoalHooks(withGoalHooks(middle, CMD));
+    assert.deepEqual(Object.keys(withGoalHooks(middle, CMD)), ["model", "hooks", "tui"]);
+    assert.deepEqual(Object.keys(round), ["model", "hooks", "tui"]);
+    assert.equal(JSON.stringify(round), JSON.stringify(middle));
+  });
+
   test("drops the hooks section if Photocard's were the only ones", () => {
     assert.deepEqual(withoutGoalHooks(withGoalHooks({ model: "x" }, CMD)), { model: "x" });
   });

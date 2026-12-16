@@ -88,8 +88,9 @@ export function withoutGoalHooks(settings) {
     else changed = true;
   }
   if (!changed) return settings;
-  const { hooks: _old, ...rest } = settings;
-  return Object.keys(hooks).length ? { ...rest, hooks } : rest;
+  if (Object.keys(hooks).length) return { ...settings, hooks }; // spreading keeps "hooks" where it was
+  const { hooks: _dropped, ...rest } = settings;
+  return rest;
 }
 
 /** True when both of Photocard's hooks are present. */
