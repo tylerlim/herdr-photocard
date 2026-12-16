@@ -25,11 +25,13 @@ Requires the Herdr desktop app (`herdr-app`) 0.1.21 or newer.
 1. **Install.** Start Herdr, then run the installer for your system (see [Install](#install)):
    ```powershell
    git clone https://github.com/tylerlim/herdr-photocard
-   powershell -ExecutionPolicy Bypass -File herdr-photocard\scripts\install.ps1
+   powershell -ExecutionPolicy Bypass -File herdr-photocard\scripts\install.ps1 -CopyLayout
    ```
-   If it asks to switch you to your own copy of the layout, answer **Y**. The built-in
-   layouts can't take new panels. If it asks to add a hook so the goal card can show
-   Claude Code's task list, answer **y** or **N**: the card works either way.
+   `-CopyLayout` switches Herdr from a read-only built-in layout to your own copy so the
+   panel can dock in one step — including when run through a coding agent (`Ctrl+Shift+L`
+   switches back, and personal layouts are left untouched). Add `-GoalHook` to also
+   connect Claude Code's task list in the same command, or omit `-CopyLayout` to be asked
+   first.
 2. **See it.** The panel appears on the right with sample art.
 3. **Add your photos.** Drag images onto the panel, or click the **gear**, then
    **Add photos…**. The sample art goes away once you have photos.
@@ -50,25 +52,30 @@ from github.com/tylerlim/herdr-photocard"*. The app's own `AGENTS.md` tells agen
 to add shared mods.
 
 Installed this way, only the mod folder is copied, so the Session goal card shows live
-status but not Claude Code's task list. To add the list later, run
+status but not Claude Code's task list (and if you're still on a built-in layout, let
+your agent duplicate it or run **Duplicate layout** from the palette so the panel can
+dock). To add the task list later, run
 `node ~/.config/herdr-app/mods/photocard/hook/setup.mjs install`, or ask your agent to.
 See [Turning the task list on](#turning-the-task-list-on).
 
 **Or run the installer.** Keep Herdr running while you do this:
 
 ```powershell
-# Windows
+# Windows (add -GoalHook to also connect Claude Code's task list)
 git clone https://github.com/tylerlim/herdr-photocard
-powershell -ExecutionPolicy Bypass -File herdr-photocard\scripts\install.ps1
+powershell -ExecutionPolicy Bypass -File herdr-photocard\scripts\install.ps1 -CopyLayout
 ```
 
 ```sh
-# macOS / Linux
+# macOS / Linux (add --goal-hook to also connect Claude Code's task list)
 git clone https://github.com/tylerlim/herdr-photocard
-sh herdr-photocard/scripts/install.sh
+sh herdr-photocard/scripts/install.sh --copy-layout
 ```
 
 The installer:
+- switches a read-only built-in layout to your own copy when `-CopyLayout` /
+  `--copy-layout` is passed (or asks in an interactive terminal; personal layouts are left
+  untouched)
 - copies `mods/photocard` into `~/.config/herdr-app/mods/`
 - creates your photos folder
 - runs `herdr-app check`
