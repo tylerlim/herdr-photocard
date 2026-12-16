@@ -1,4 +1,5 @@
-# Removes the Photocard mod from the Herdr app: its panel in your own layouts, then the mod folder.
+# Removes the Photocard mod from the Herdr app: its panel in your own layouts, its Claude Code hook,
+# then the mod folder.
 # Your photos stay in <app home>\photocard unless you pass -RemovePhotos.
 #   powershell -ExecutionPolicy Bypass -File scripts\uninstall.ps1 [-RemovePhotos]
 param(
@@ -109,7 +110,22 @@ if ($unfinished.Count -gt 0) {
     exit 1
 }
 
-# 2. The mod itself, and any half-finished install or update.
+# 2. The Claude Code hook, before the script it runs is deleted. Only Photocard's own entries go.
+$claudeDir = if ($env:CLAUDE_CONFIG_DIR) { $env:CLAUDE_CONFIG_DIR } else { Join-Path $HOME '.claude' }
+$claudeSettings = Join-Path $claudeDir 'settings.json'
+if ((Test-Path $claudeSettings) -and (Select-String -Quiet -SimpleMatch 'photocard-goal.mjs' -Path $claudeSettings)) {
+    $setup = @((Join-Path $PSScriptRoot '..\mods\photocard\hook\setup.mjs'),
+        (Join-Path $appHome "mods\$modName\hook\setup.mjs")) | Where-Object { Test-Path $_ } | Select-Object -First 1
+    $node = Get-Command node -ErrorAction SilentlyContinue
+    if ($node -and $setup) { & $node.Source $setup uninstall --app-home $appHome }
+    if (-not $node -or -not $setup -or $LASTEXITCODE -ne 0) {
+        Write-Warning ("Photocard is still installed, because its hook is still in $claudeSettings. Remove the " +
+            "entries whose command runs photocard-goal.mjs (under PostToolUse and SessionEnd), then run this again.")
+        exit 1
+    }
+}
+
+# 3. The mod itself, and any half-finished install or update.
 Remove-Folder (Join-Path $appHome '.photocard-staging') | Out-Null
 Remove-Folder (Join-Path $appHome '.photocard-old') | Out-Null
 if (Remove-Folder (Join-Path $appHome "mods\$modName")) {
@@ -118,8 +134,9 @@ if (Remove-Folder (Join-Path $appHome "mods\$modName")) {
     Write-Host "Photocard isn't installed in $appHome\mods."
 }
 
-# 3. Your photos, only when asked.
+# 4. Your photos, only when asked. Session goal files are only working state, so they go now.
 $photoHome = Join-Path $appHome 'photocard'
+Remove-Folder (Join-Path $photoHome 'goals') | Out-Null
 if ($RemovePhotos) {
     if (Remove-Folder $photoHome) { Write-Host "Removed your Photocard photos in $photoHome" }
 } elseif (Test-Path $photoHome) {

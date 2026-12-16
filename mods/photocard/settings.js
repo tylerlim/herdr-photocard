@@ -1,8 +1,9 @@
-// The settings page (a dialog): slideshow, look, card text and photos. Saves as you change it.
+// The settings page (a dialog): slideshow, look, session goal and photos. Saves as you change it.
 
 import { div, image } from "gpui-kit";
 import { h_flex, v_flex, InputState, Input } from "gpui-base";
 import { checking, closeOverlay, notify, props, watchFolder } from "herdr";
+import { readHookState } from "./goals.js";
 import * as photos from "./photos.js";
 import { button, cardSettings, hidePanel, icon, iconButton, saveSettings, withAlpha } from "./ui.js";
 
@@ -10,7 +11,7 @@ const INTERVALS = [["5", "5 s"], ["30", "30 s"], ["60", "1 min"], ["300", "5 min
 const MOTIONS = [["slide", "Slide"], ["fade", "Fade"], ["none", "None"]];
 const ORDERS = [["order", "In order"], ["shuffle", "Shuffle"]];
 const FITS = [["fill", "Fill the card"], ["whole", "Whole photo"]];
-const GLOWS = [[true, "On"], [false, "Off"]];
+const ON_OFF = [[true, "On"], [false, "Off"]];
 const LABEL_WIDTH = 104;
 const THUMB_W = 92;
 const THUMB_H = 124;
@@ -25,8 +26,13 @@ export class SettingsPage {
     this.gallery = [];
     this.busy = false;
     this.closed = false;
+    this.hooked = null; // null until read
     this.live = !checking();
     cx.spawn(async (cx) => (this.live ? this.watch(cx) : this.reload(cx)));
+    cx.spawn(async (cx) => {
+      this.hooked = await readHookState();
+      cx.notify();
+    });
   }
 
   close() {
@@ -115,7 +121,7 @@ export class SettingsPage {
         ]))
         .child(this.section(t, "Look", [
           this.row(t, "Photo fit", this.choices(t, "pc-fit", s.fit, FITS, (v) => saveSettings({ fit: v }))),
-          this.row(t, "Glow", this.choices(t, "pc-glow", s.glow, GLOWS, (v) => saveSettings({ glow: v }))),
+          this.row(t, "Glow", this.choices(t, "pc-glow", s.glow, ON_OFF, (v) => saveSettings({ glow: v }))),
           this.row(t, "Card text", this.input(t, "pc-title", this.title)),
           this.row(t, "Caption", this.input(t, "pc-subtitle", this.subtitle)),
           this.row(t, "Panel", h_flex().flex_1().min_w(0).gap(10).items_center()
@@ -123,6 +129,7 @@ export class SettingsPage {
             .child(div().flex_1().min_w(0).text_size(11.5).text_color(t.dim)
               .child("To bring it back, run Photocard: show or hide panel (Ctrl+Shift+P)."))),
         ]))
+        .child(this.goalSection(t, s))
         .child(this.photoSection(t)))
       .child(this.footer(t));
   }
@@ -165,6 +172,19 @@ export class SettingsPage {
       .border_color(t.input).bg(t.background).cursor_text()
       .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
       .child(Input.new(state).h_full().w_full().text_size(12.5).text_color(t.foreground));
+  }
+
+  goalSection(t, s) {
+    const status = this.hooked === null ? "Checking…"
+      : this.hooked ? "Connected: Claude Code's task lists show on the card."
+      : "Not connected: the card shows live status only. To add task lists, run the installer again with -GoalHook (--goal-hook).";
+    return this.section(t, "Session goal", [
+      this.row(t, "Show", this.choices(t, "pc-goal", s.goal, ON_OFF, (v) => saveSettings({ goal: v }))),
+      this.row(t, "Cheer points", this.choices(t, "pc-cheer", s.cheer, ON_OFF, (v) => saveSettings({ cheer: v }))),
+      this.row(t, "Claude Code", h_flex().flex_1().min_w(0).gap(8).items_center()
+        .child(div().size(7).flex_none().rounded_full().bg(this.hooked ? t.done : t.dim))
+        .child(div().flex_1().min_w(0).text_size(11.5).text_color(t.dim).child(status))),
+    ]);
   }
 
   photoSection(t) {

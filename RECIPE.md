@@ -8,6 +8,15 @@ and the card's text.
 
 ![Photocard](preview.png)
 
+> **For agents adding this mod:**
+> - Copying `mods/photocard/` is all the panel needs.
+> - The Session goal card's Claude Code hook is optional, and it edits
+>   `~/.claude/settings.json`. Ask the person first. If they agree, run
+>   `node ~/.config/herdr-app/mods/photocard/hook/setup.mjs install`.
+> - On newer Claude models, task lists also need `CLAUDE_CODE_ENABLE_TODO_TOOLS=1` in
+>   Claude Code's settings `env`. That changes Claude's tools, so it's also the
+>   person's call.
+
 ## What you see
 
 **The panel.** A full-height column docked on the right, 300 px wide, on the theme's
@@ -63,6 +72,40 @@ image icon, "Drop photos here" and an **Add photos…** button.
 - **Footer:** "Changes save automatically." and a **Done** button.
 - **Choice rows:** segmented pills on `raised`, with the selected one drawn `solid` /
   `solid_foreground`.
+
+### Session goal card (0.2.0)
+
+**Placement.** Under the caption, full width, on `surface`, with a 1 px `accent` border
+at 35% and radius 14.
+
+**Height.** It reserves an exact height built from fixed row heights (`GOAL_ROWS` in
+`session.js`), so the photo card shrinks to fit. It's hidden below a 560 px panel.
+
+**Rows, top to bottom:**
+1. A target icon, "Session Goal", and a sparkle.
+2. A status chip in the theme's `working` / `blocked` / `done` / `idle` color, at 15%
+   behind a dot (the dot pulses while working). It reads "Working · 75%" when there are
+   tasks. The time in state is on the right.
+3. The title (pane name, else the terminal title without spinner glyphs), bold, one line.
+4. With tasks:
+   - up to four rows around the task in progress: a filled check box (done, struck
+     through), ⚡ plus "In progress…" (active), or an empty box
+   - "+N more" when some are cut
+   - "N/M tasks complete" with a star, and the percentage
+   - an 8 px bar whose width animates
+   - optional "Goal bonus: +N cheer points", 50 per finished task
+5. Without tasks: one hint line instead.
+
+**Data.**
+- The agent comes from `agents()`: the focused one, else the agent in the focused pane,
+  else the highest `seq`.
+- Its folder comes from `panes()`.
+- The goal is the newest `photocard/goals/*.json` that:
+  - was written within 24 h (30 min once every task is done)
+  - comes from that folder, either the session's first folder (`root`) or its current
+    `cwd`, with parents not matching
+  - comes from the same kind of agent (`agentKind`)
+- The Claude Code hook writes those files (see `hook/`). The panel watches the folder.
 
 ## How it behaves
 
@@ -199,6 +242,13 @@ mint bubbles, peach sunset).
 - **Limits:** the title and caption are cut at 60 characters, and there are five interval
   choices.
 
+- **Goal files are written by another program.** The hook replaces each file in one
+  rename, but read defensively: skip files that don't parse, and re-read on the next
+  change. The hook serializes writers per session with a lock directory, because Claude
+  can update several tasks at once.
+- **Claude Code's settings belong to the user.** Edit only entries whose command names
+  `photocard-goal.mjs`. Keep a backup, write in one rename, and refuse invalid JSON.
+
 ## Done when
 
 - `herdr-app check ~/.config/herdr-app/mods/photocard` passes.
@@ -216,3 +266,7 @@ mint bubbles, peach sunset).
   - Glow Off removes the pulsing border.
   - Typing in Card text updates the ribbon live.
 - Removing the last photo brings the samples back.
+- With a goal file for the focused agent's folder, the Session goal card shows its
+  checklist and progress. Piping sample `TaskUpdate` payloads into the hook updates it
+  live. Turning **Session goal › Show** off removes the card and gives the room back to
+  the photo.

@@ -1,10 +1,13 @@
 #!/usr/bin/env sh
-# Removes the Photocard mod from the Herdr app: its panel in your own layouts, then the mod folder.
+# Removes the Photocard mod from the Herdr app: its panel in your own layouts, its Claude Code hook,
+# then the mod folder.
 # Your photos stay in <app home>/photocard unless you pass --remove-photos.
 #   sh scripts/uninstall.sh [--remove-photos]
 set -eu
 
 app_home="${HERDR_APP_HOME:-$HOME/.config/herdr-app}"
+here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+claude_settings="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/settings.json"
 remove_photos=0
 case "${1:-}" in
   --remove-photos) remove_photos=1 ;;
@@ -98,7 +101,20 @@ if [ -n "$unfinished" ]; then
   exit 1
 fi
 
-# 2. The mod itself, and any half-finished install or update. rm -rf on a link removes only the link.
+# 2. The Claude Code hook, before the script it runs is deleted. Only Photocard's own entries go.
+if [ -f "$claude_settings" ] && grep -q 'photocard-goal.mjs' "$claude_settings"; then
+  setup=""
+  for candidate in "$here/../mods/photocard/hook/setup.mjs" "$app_home/mods/photocard/hook/setup.mjs"; do
+    if [ -f "$candidate" ]; then setup=$candidate; break; fi
+  done
+  if [ -z "$setup" ] || ! command -v node >/dev/null 2>&1 || ! node "$setup" uninstall --app-home "$app_home"; then
+    echo "Photocard is still installed, because its hook is still in $claude_settings." >&2
+    echo "Remove the entries whose command runs photocard-goal.mjs (under PostToolUse and SessionEnd), then run this again." >&2
+    exit 1
+  fi
+fi
+
+# 3. The mod itself, and any half-finished install or update. rm -rf on a link removes only the link.
 rm -rf "$app_home/.photocard-staging" "$app_home/.photocard-old"
 if [ -e "$app_home/mods/photocard" ] || [ -L "$app_home/mods/photocard" ]; then
   rm -rf "$app_home/mods/photocard"
@@ -107,7 +123,8 @@ else
   echo "Photocard isn't installed in $app_home/mods."
 fi
 
-# 3. Your photos, only when asked.
+# 4. Your photos, only when asked. Session goal files are only working state, so they go now.
+rm -rf "$app_home/photocard/goals"
 if [ "$remove_photos" = 1 ]; then
   if [ -d "$app_home/photocard" ]; then
     rm -rf "$app_home/photocard"

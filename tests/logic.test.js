@@ -234,6 +234,15 @@ describe("normalizeSettings", () => {
   test("empty text is allowed (it hides the line)", () => {
     assert.equal(normalizeSettings({ title: "   " }).title, "");
   });
+
+  test("the session goal card is on and cheer points are off by default", () => {
+    assert.equal(DEFAULT_SETTINGS.goal, true);
+    assert.equal(DEFAULT_SETTINGS.cheer, false);
+    assert.deepEqual(normalizeSettings({ goal: "no", cheer: 1 }), DEFAULT_SETTINGS);
+    const out = normalizeSettings({ goal: false, cheer: true });
+    assert.equal(out.goal, false);
+    assert.equal(out.cheer, true);
+  });
 });
 
 describe("psLiteral", () => {

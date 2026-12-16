@@ -16,7 +16,7 @@ export function photoDir() {
   return `${appHome()}/${PHOTO_FOLDER}`;
 }
 
-function onWindows() {
+export function onWindows() {
   return window()?.platform === "windows" || /^[A-Za-z]:[\\/]/.test(appHome());
 }
 

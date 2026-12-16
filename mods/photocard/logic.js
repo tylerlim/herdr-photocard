@@ -17,6 +17,8 @@ export const DEFAULT_SETTINGS = Object.freeze({
   glow: true,
   title: "", // empty: no text on the card
   subtitle: "Official Photocard",
+  goal: true,   // the Session goal card under the photo
+  cheer: false, // its "cheer points" line
 });
 
 // ---------------------------------------------------------------- file names
@@ -78,6 +80,8 @@ export function normalizeSettings(saved) {
     glow: typeof s.glow === "boolean" ? s.glow : d.glow,
     title: cleanText(s.title, d.title),
     subtitle: cleanText(s.subtitle, d.subtitle),
+    goal: typeof s.goal === "boolean" ? s.goal : d.goal,
+    cheer: typeof s.cheer === "boolean" ? s.cheer : d.cheer,
   };
 }
 
