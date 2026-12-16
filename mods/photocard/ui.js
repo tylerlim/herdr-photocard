@@ -38,7 +38,7 @@ export function hidePanel() {
 }
 
 export function openSettings() {
-  openOverlay({ mod: "photocard", kind: "dialog", width: 560, height: 660, props: { settings: true } });
+  openOverlay({ mod: "photocard", kind: "dialog", width: 560, height: 740, props: { settings: true } });
 }
 
 export function icon(name, size) {

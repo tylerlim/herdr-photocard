@@ -9,6 +9,8 @@ slide or fade animation.
 - **Your photos:** drop images on the panel, or use **Add photos…** in settings.
 - **A slideshow:** every 5 s, 30 s, 1 min or 5 min, or off. Photos go in order or shuffled.
 - **A settings page:** the gear on the panel. Changes save as you make them.
+- **A Session goal card:** under the photo, the agent you're looking at, its status and,
+  for Claude Code, its task list with progress. See [Session goal card](#session-goal-card).
 - **Hide it when you need the room:** the panel's hide button, or the palette.
 - **Follows your theme:** the frame, glow and text use your theme's colors.
 - **Sample art included:** it works right after install, and your own photos replace
@@ -24,7 +26,8 @@ Requires the Herdr desktop app (`herdr-app`) 0.1.21 or newer.
    powershell -ExecutionPolicy Bypass -File herdr-photocard\scripts\install.ps1
    ```
    If it asks to switch you to your own copy of the layout, answer **Y**. The built-in
-   layouts can't take new panels.
+   layouts can't take new panels. If it asks to add a hook so the goal card can show
+   Claude Code's task list, answer **y** or **N**: the card works either way.
 2. **See it.** The panel appears on the right with sample art.
 3. **Add your photos.** Drag images onto the panel, or click the **gear**, then
    **Add photos…**. The sample art goes away once you have photos.
@@ -60,6 +63,9 @@ The installer:
 - copies `mods/photocard` into `~/.config/herdr-app/mods/`
 - creates your photos folder
 - runs `herdr-app check`
+- asks whether to add the [Session goal card](#session-goal-card)'s Claude Code hook
+  (default no). Pass `-GoalHook` or `-NoGoalHook` (Windows), or `--goal-hook` or
+  `--no-goal-hook` (macOS and Linux), to answer in advance.
 
 The panel appears on the right. Run the installer again to update; your photos are
 kept.
@@ -86,6 +92,7 @@ kept.
 | Pause the slideshow | The pause button, or *Photocard: pause or play* |
 | Hide or show the panel | The hide button at the panel's top right, or **gear › Panel › Hide panel**. To bring it back, use *Photocard: show or hide panel* in the palette |
 | Change timing, animation, fit, glow | **Gear** (*Photocard: settings*) |
+| Show or hide the Session goal card | **Gear › Session goal › Show**, or *Photocard: show or hide session goal* |
 | Put text on the card | **Gear › Card text**: for example `IU • LILAC`. Leave it empty for no text |
 | Change or remove the line under the card | **Gear › Caption** |
 
@@ -113,6 +120,58 @@ It leaves the id alone if you named the block yourself, or if anything else in t
 layout refers to it. In that case, use your own id with `layout.toggle`; the hide
 button still works.
 
+## Session goal card
+
+Under the photo, a card follows the agent you're looking at. That's the focused pane's
+agent, or else the one that changed most recently.
+
+- **For every agent Herdr knows** (Claude Code, Codex, pi, …), it shows:
+  - the session's title (your pane name, or the terminal's title)
+  - a status chip: Working, Needs you, Done or Idle
+  - how long it has been in that state
+- **For Claude Code with the hook**, it adds:
+  - the task list Claude makes for bigger jobs: done ✓, in progress ⚡, to do ☐
+  - a "3/4 tasks complete" progress bar
+  - the percentage on the chip
+
+  Claude makes a task list only for multi-step work, so many sessions show status only.
+
+**Turning the task list on.** It needs Node.js 18+ and a hook in Claude Code's settings
+(`~/.claude/settings.json`, or `$CLAUDE_CONFIG_DIR/settings.json`). The installer asks
+before adding it. You can also add it yourself:
+
+```sh
+node ~/.config/herdr-app/mods/photocard/hook/setup.mjs install    # or: uninstall, status
+```
+
+That adds two entries and changes nothing else in the file:
+- a `PostToolUse` hook for `TaskCreate|TaskUpdate|TodoWrite`
+- a `SessionEnd` hook
+
+Both run `node …/mods/photocard/hook/photocard-goal.mjs`. The previous file is kept as
+`settings.json.photocard-backup`.
+
+The hook never prints anything and always exits 0, so it can't change what Claude does.
+It writes one small file per session to `~/.config/herdr-app/photocard/goals/`, and
+deletes it when the session ends. Files left behind for a week are removed.
+
+How the card picks a file:
+- It must come from the folder the agent's pane is in (where Claude Code started).
+- It must come from the same kind of agent.
+- When several match, the newest wins.
+- A list with every task done stops showing 30 minutes after its last change, so the
+  next session in that folder starts clean.
+
+**Settings › Session goal** has these options:
+- **Show:** on or off. The palette's *Photocard: show or hide session goal* does the same.
+- **Cheer points:** off by default. Adds a "+150 cheer points" line, 50 per finished task.
+- **Claude Code:** says whether the hook is connected. It checks the settings file the
+  setup script used, noted in `photocard/hook.json`, or else `~/.claude/settings.json`.
+
+Other agents can fill the card too: write `{"version":1, "cwd":"<folder>",
+"updated":<ms>, "tasks":[{"id":"1","text":"…","status":"pending|in_progress|completed"}]}`
+to `photocard/goals/<session-id>.json`.
+
 ## What it can do on your computer
 
 Herdr asks shared mods to say this up front. Photocard:
@@ -125,6 +184,10 @@ Herdr asks shared mods to say this up front. Photocard:
 - **Runs** a file manager (`explorer`, `open` or `xdg-open`) for **Open folder**.
 - **Runs a copy** (PowerShell on Windows, `cp` elsewhere) when a picked file is outside
   your home folder.
+- **Reads** Claude Code's settings file, to show whether the goal card's hook is connected. Only the installer and `hook/setup.mjs` change that file, and only after
+  you say yes.
+- **The optional Claude Code hook** reads what Claude Code sends it on stdin. It writes
+  only `~/.config/herdr-app/photocard/goals/`.
 
 ## Uninstall
 
@@ -145,8 +208,12 @@ The uninstaller:
    layout. This happens when the panel is the only thing in its column, or when a
    layout option names it. The mod then stays installed, because Herdr can fall back
    to its default layout when a layout's mod is missing.
-2. **Deletes the mod**: `~/.config/herdr-app/mods/photocard`.
-3. **Keeps your photos** in `~/.config/herdr-app/photocard/`. Add `-RemovePhotos` (Windows)
+2. **Removes the Session goal card's Claude Code hook**, if you added it, and only that.
+   It runs while the hook script still exists. The settings file is backed up first.
+   If Node.js isn't available, the uninstaller says what to remove by hand, and keeps
+   the mod until you have.
+3. **Deletes the mod**: `~/.config/herdr-app/mods/photocard`, and the session goal files.
+4. **Keeps your photos** in `~/.config/herdr-app/photocard/`. Add `-RemovePhotos` (Windows)
    or `--remove-photos` (macOS and Linux) to delete them too.
 
 Any layout copy you made for the panel stays yours: Ctrl+Shift+L switches layouts.
@@ -168,11 +235,20 @@ layouts still need the `{"mod": "photocard"}` block removed by hand.
   `~/.config/herdr-app/mods/photocard`, then run the installer again. Or add this block
   to your layout's `children` in `~/.config/herdr-app/layouts/<name>.json`:
   `{ "id": "photocard", "type": "block", "content": { "mod": "photocard" }, "size": { "px": 300 } }`.
+- **The goal card shows no tasks.** Claude Code writes a task list only for multi-step
+  work. Check that **Settings › Session goal › Claude Code** says *Connected*. Claude Code
+  normally picks up a new hook without a restart. If tasks still don't appear, restart
+  the session. Tasks created before the hook was added appear once they change. The card
+  matches by folder, so the agent's pane must be in the folder Claude Code was started in.
+- **Two Claude Code sessions in one folder** show the same list: whichever changed last.
+  A resumed session (`--resume`) shows its list again at its next task change.
+- **The goal card is missing.** It's hidden when the panel is shorter than about 560 px,
+  so the photo keeps its room. It's also hidden when **Show** is off.
 
 ## Development
 
 ```sh
-npm test            # unit tests (node:test): logic.js and slideshow.js
+npm test            # tests (node:test): the panel's logic, the goal card, the Claude Code hook
 npm run coverage    # with a coverage report (80% line minimum)
 ```
 

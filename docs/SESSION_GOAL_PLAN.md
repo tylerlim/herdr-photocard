@@ -113,9 +113,13 @@ mod never imports them.
 
 1. **Agent pane:** the focused pane if it has an agent status. Otherwise the agent that
    changed most recently (`agents()` with the highest `seq`), joined to its pane for `cwd`.
-2. **Goal:** the newest goal file whose normalized `cwd` equals the pane's, updated within
-   the last 24 h. Paths are compared with `/` separators, no trailing slash, and case
-   ignored on Windows.
+2. **Goal:** the newest goal file that meets all of these:
+   - Its normalized `root` (first folder) or `cwd` equals the pane's folder.
+   - It comes from the same kind of agent.
+   - It was updated within 24 h, or within 30 min if every task is done.
+
+   Paths are compared with `/` separators, no trailing slash, and case ignored on
+   Windows. A parent folder never matches. (Changed after code review.)
 3. **Title:** the pane's name if you renamed it, else the terminal title with spinner or
    status glyphs stripped.
 

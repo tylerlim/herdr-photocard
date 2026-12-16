@@ -61,21 +61,22 @@ See [SESSION_GOAL_PLAN.md](SESSION_GOAL_PLAN.md).
 - [x] SESSION_GOAL_PLAN.md and this task list, committed before any code
 
 ## Phase B: Hook side, test-first
-- [ ] Tests for `hook/goal-state.mjs` (RED), then the code (GREEN)
-- [ ] Tests for `hook/claude-settings.mjs` (RED), then the code (GREEN)
-- [ ] `hook/photocard-goal.mjs` and `hook/setup.mjs`, with integration tests in temporary folders
+- [x] Tests for `hook/goal-state.mjs` (RED), then the code (GREEN)
+- [x] Tests for `hook/claude-settings.mjs` (RED), then the code (GREEN)
+- [x] `hook/photocard-goal.mjs` and `hook/setup.mjs`, with integration tests in temporary folders
 
 ## Phase C: Panel side, test-first
-- [ ] Tests for `session.js` and the new settings (RED), then the code (GREEN)
-- [ ] `goalcard.js`, room for it in `panel.js`, watching goal files, the minute refresh
-- [ ] Settings: SESSION GOAL section (show, cheer points, hook status)
+- [x] Tests for `session.js` and the new settings (RED), then the code (GREEN)
+- [x] `goalcard.js`, room for it in `panel.js`, watching goal files, the minute refresh
+- [x] Settings: SESSION GOAL section (show, cheer points, hook status)
 
 ## Phase D: Install and docs
-- [ ] Installers: the opt-in hook question and flags; uninstallers remove the hook first
-- [ ] README, RECIPE, CHANGELOG 0.2.0, preview (demo pane and sample tasks only)
+- [x] Installers: the opt-in hook question and flags; uninstallers remove the hook first
+- [x] README, RECIPE, CHANGELOG 0.2.0
+- [ ] preview.png with the goal card (a demo pane and sample tasks; needs your screen for a minute, so later)
 
 ## Phase E: Verify and save
-- [ ] Coverage of 80% or more; `herdr-app check`; live tests in the app
-- [ ] Code review agent; fix CRITICAL and HIGH findings
-- [ ] `/verify`, commit, push the branch (the repo stays private)
+- [x] Coverage of 80% or more; `herdr-app check`; live tests in the app
+- [x] Code review agent; fix CRITICAL and HIGH findings (2 HIGH, 6 MEDIUM and most LOW fixed)
+- [x] `/verify`, commit, push the branch (the repo stays private)
 - [ ] Ask before adding the hook to the real `~/.claude/settings.json`

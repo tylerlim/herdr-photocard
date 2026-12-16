@@ -1,6 +1,6 @@
 {
   "name": "herdr-photocard",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "A photo gallery panel (photocard) for the Herdr desktop app",
   "private": true,
   "type": "module",
@@ -13,13 +13,14 @@
     "herdr",
     "herdr-mod",
     "photo-gallery",
-    "slideshow"
+    "slideshow",
+    "claude-code"
   ],
   "engines": {
     "node": ">=22.5"
   },
   "scripts": {
     "test": "node --test \"tests/*.test.js\"",
-    "coverage": "node --test --experimental-test-coverage --test-coverage-include=mods/photocard/logic.js --test-coverage-include=mods/photocard/slideshow.js --test-coverage-lines=80 \"tests/*.test.js\""
+    "coverage": "node --test --experimental-test-coverage --test-coverage-include=mods/photocard/logic.js --test-coverage-include=mods/photocard/slideshow.js --test-coverage-include=mods/photocard/session.js --test-coverage-include=mods/photocard/hook/goal-state.mjs --test-coverage-include=mods/photocard/hook/claude-settings.mjs --test-coverage-include=mods/photocard/hook/photocard-goal.mjs --test-coverage-include=mods/photocard/hook/setup.mjs --test-coverage-lines=80 \"tests/*.test.js\""
   }
 }

@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.2.0
+
+**Session goal card**
+- A card under the photo follows the agent you're looking at. It shows the session's
+  title, a live Working / Needs you / Done / Idle chip, and how long the agent has been
+  in that state. Works for every agent Herdr detects.
+- With Claude Code, the card can show the session's task list and progress. This needs
+  an opt-in hook (`hook/photocard-goal.mjs`):
+  - It runs on `TaskCreate`, `TaskUpdate` and `TodoWrite`, and at `SessionEnd`.
+  - It writes one small file per session under `photocard/goals/`.
+  - It is silent and always exits 0.
+- **Settings › Session goal:**
+  - show or hide the card (also *Photocard: show or hide session goal* in the palette)
+  - optional cheer points
+  - whether the hook is connected
+- The installers ask before adding the hook. To answer in advance, pass `-GoalHook` /
+  `-NoGoalHook` or `--goal-hook` / `--no-goal-hook`.
+- The uninstallers remove the hook first, keeping a backup of Claude Code's settings.
+  Only Photocard's own entries are changed.
+
 ## 0.1.0
 
 First release.

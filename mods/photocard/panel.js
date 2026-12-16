@@ -1,12 +1,15 @@
-// The panel: a framed photocard that changes photo on a timer, with a caption under it.
+// The panel: a framed photocard that changes photo on a timer, a caption, and the Session goal card.
 
 import { div, image } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
-import { checking, nextCommand, notify, settings as appSettings, watchFolder, window } from "herdr";
+import { agents, checking, focused, nextCommand, notify, panes, settings as appSettings, watchFolder, window } from "herdr";
+import { goalCard } from "./goalcard.js";
+import * as goals from "./goals.js";
 import { cardSize, coverBox, intervalLabel, intervalMs, touchedPaths } from "./logic.js";
 import * as photos from "./photos.js";
+import { agentKind, elapsedLabel, goalCardHeight, pickAgent, pickGoal, sessionTitle, summarize, visibleTasks } from "./session.js";
 import { Slideshow } from "./slideshow.js";
-import { button, cardSettings, claimBlockId, framePaint, hidePanel, icon, iconButton, openSettings, withAlpha } from "./ui.js";
+import { button, cardSettings, claimBlockId, framePaint, hidePanel, icon, iconButton, openSettings, saveSettings, withAlpha } from "./ui.js";
 
 const HEADER = 46;
 const PAD = 14;
@@ -19,6 +22,11 @@ const SETTLE_MS = 90;
 const RETRY_SECONDS = 60; // restart a folder watch the app reclaimed or refused
 const CLAIM_SECONDS = 30;  // how long to look for a newly docked block to name
 const CURRENT_KEY = "photocard.current";
+const GOAL_GAP = 10;          // between the caption and the goal card
+const GOAL_MIN_PANEL = 560;   // shorter panels keep the room for the photo
+const GOAL_REFRESH = 30;      // seconds between "12m" label refreshes
+const GOAL_RETRY = 5;         // seconds between attempts to (re)start the goal watch
+const GOAL_ROWS_BY_HEIGHT = [[820, 4], [700, 3], [0, 2]]; // panel height -> task rows shown
 
 export class Panel {
   constructor(cx) {
@@ -32,12 +40,19 @@ export class Panel {
     this.height = 0;
     this.closed = false;
     this.watching = null;
+    this.goals = [];          // goal files from the Claude Code hook
+    this.hooked = false;      // whether that hook is in Claude Code's settings
+    this.goalWatching = null;
+    this.goalLoop = false;    // true from the moment a goal watch starts until it ends
+    this.goalRetryAt = 0;
     this.live = !checking();
     if (!this.live) {
       cx.spawn(async (cx) => this.reload(cx));
       return;
     }
     this.watch(cx);
+    this.watchGoals(cx);
+    this.checkHook(cx);
     this.claimed = false;
     cx.timer.every(1000, (cx) => this.tick(cx));
     cx.spawn(async (cx) => this.listen(cx));
@@ -46,6 +61,7 @@ export class Panel {
   close() {
     this.closed = true;
     this.watching?.cancel();
+    this.goalWatching?.cancel();
     this.settle?.cancel();
   }
 
@@ -88,6 +104,49 @@ export class Panel {
     });
   }
 
+  /** Watches the goal files while the goal card is on. tick() starts it again when it ends. */
+  watchGoals(cx) {
+    if (this.closed || this.goalLoop || !cardSettings().goal) return;
+    this.goalLoop = true; // set before the first await, so two ticks can't start two loops
+    cx.spawn(async (cx) => {
+      try {
+        await goals.ensureGoalDir();
+        let changed = null;
+        for (;;) {
+          const watching = watchFolder(goals.goalDir());
+          watching.catch(() => {}); // a refused watch is handled below, after the read
+          this.goalWatching = watching;
+          // The hook's lock and temp files change too; only goal files matter.
+          if (!changed || changed.some((path) => !/\.(lock|tmp|stale)$/i.test(path))) await this.readGoals(cx);
+          changed = await watching;
+          if (this.closed || !changed.length || !cardSettings().goal) return;
+        }
+      } catch {
+        // Refused or unreadable: tick() tries again.
+      } finally {
+        this.goalWatching = null;
+        this.goalLoop = false;
+      }
+    });
+  }
+
+  async readGoals(cx) {
+    const next = await goals.loadGoals();
+    if (JSON.stringify(next) === JSON.stringify(this.goals)) return; // nothing to redraw
+    this.goals = next;
+    cx.notify();
+  }
+
+  checkHook(cx) {
+    cx.spawn(async (cx) => {
+      const hooked = await goals.readHookState();
+      if (hooked !== this.hooked) {
+        this.hooked = hooked;
+        cx.notify();
+      }
+    });
+  }
+
   async listen(cx) {
     for (;;) {
       const command = await nextCommand();
@@ -96,6 +155,7 @@ export class Panel {
       else if (command === "toggle") this.togglePause(cx);
       else if (command === "settings") openSettings();
       else if (command === "hide") hidePanel();
+      else if (command === "goal") this.toggleGoal(cx);
     }
   }
 
@@ -121,7 +181,16 @@ export class Panel {
     this.seconds++;
     // The first ticks, not init: a block docked a moment ago may not be in layout() yet.
     if (!this.claimed && this.seconds <= CLAIM_SECONDS) this.claimed = claimBlockId();
-    if (this.seconds % RETRY_SECONDS === 0) this.watch(cx);
+    if (this.seconds % RETRY_SECONDS === 0) {
+      this.watch(cx);
+      this.checkHook(cx);
+    }
+    // Turned on in settings, or the last watch ended: start one soon, without hammering a refusal.
+    if (!this.goalLoop && this.seconds >= this.goalRetryAt && cardSettings().goal) {
+      this.goalRetryAt = this.seconds + GOAL_RETRY;
+      this.watchGoals(cx);
+    }
+    if (this.seconds % GOAL_REFRESH === 0 && cardSettings().goal) cx.notify();
     if (this.deck.setShuffle(shuffled())) {
       this.loadSizes(cx);
       cx.notify();
@@ -157,6 +226,12 @@ export class Panel {
   settled(cx) {
     this.settle = null;
     if (this.deck.settle()) cx.notify();
+  }
+
+  toggleGoal(cx) {
+    const goal = !cardSettings().goal;
+    saveSettings({ goal });
+    this.watchGoals(cx); // a no-op when off or already watching
   }
 
   togglePause(cx) {
@@ -228,10 +303,34 @@ export class Panel {
   }
 
   body(t, s) {
-    const card = cardSize(this.width, this.height, { header: HEADER, pad: PAD, caption: CAPTION, ratio: CARD_RATIO });
-    return v_flex().flex_1().min_h(0).px(PAD).pb(PAD).gap(10).items_center()
+    const goal = s.goal && this.height >= GOAL_MIN_PANEL ? this.goalModel(s) : null;
+    const goalHeight = goal ? goalCardHeight(goal.size) : 0;
+    const below = CAPTION + (goal ? GOAL_GAP + goalHeight : 0);
+    const card = cardSize(this.width, this.height, { header: HEADER, pad: PAD, caption: below, ratio: CARD_RATIO });
+    return v_flex().flex_1().min_h(0).px(PAD).pb(PAD).gap(GOAL_GAP).items_center()
       .when(card.width > 0, (el) => el.child(this.card(t, s, card.width, card.height)))
-      .child(this.caption(t, s));
+      .child(this.caption(t, s))
+      .when(Boolean(goal), (el) => el.child(goalCard(t, goal, Math.max(0, this.width - PAD * 2), goalHeight)));
+  }
+
+  /** What the goal card shows: the agent you're looking at and its goal file, if any. */
+  goalModel(s) {
+    const agent = pickAgent(agents(), focused());
+    if (!agent) return { agent: null, size: { agent: false } };
+    const cwd = panes().find((p) => p.pane === agent.pane)?.cwd ?? null;
+    const now = Date.now();
+    const windows = photos.onWindows();
+    const goal = pickGoal(this.goals, { cwd, kind: agentKind(agent) }, now, windows);
+    const tasks = goal?.tasks ?? [];
+    const summary = summarize(tasks);
+    const rows = GOAL_ROWS_BY_HEIGHT.find(([min]) => this.height >= min)[1];
+    const view = visibleTasks(tasks, rows);
+    const cheer = s.cheer && summary.total > 0;
+    return {
+      agent, title: sessionTitle(agent), status: agent.status, elapsed: elapsedLabel(agent.since, now),
+      summary, view, cheer, hooked: this.hooked, windows,
+      size: { agent: true, tasks: view.rows.length, more: view.more > 0, cheer },
+    };
   }
 
   card(t, s, w, h) {
