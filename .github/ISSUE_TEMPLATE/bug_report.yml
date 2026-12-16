@@ -1,0 +1,43 @@
+name: Bug report
+description: Something in Photocard doesn't work as described in the README.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you saw, and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open the gear
+        2. Choose Fade
+        3. ...
+    validations:
+      required: true
+  - type: input
+    id: herdr
+    attributes:
+      label: Herdr app version
+      placeholder: "0.1.21"
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options: [Windows, macOS, Linux]
+    validations:
+      required: true
+  - type: textarea
+    id: status
+    attributes:
+      label: Output of `herdr-app status` (the "errors" part is enough)
+      render: json
+  - type: markdown
+    attributes:
+      value: Please don't attach personal photos or screenshots that show your own spaces or file paths.

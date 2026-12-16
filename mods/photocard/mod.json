@@ -1,0 +1,12 @@
+{
+  "place": "right",
+  "size": 300,
+  "title": "Photocard",
+  "palette": [
+    { "title": "Photocard: next photo", "command": "photocard.next", "words": "gallery image slideshow" },
+    { "title": "Photocard: previous photo", "command": "photocard.prev", "words": "gallery image slideshow" },
+    { "title": "Photocard: pause or play", "command": "photocard.toggle", "words": "gallery slideshow" },
+    { "title": "Photocard: settings", "command": "photocard.settings", "words": "gallery photos add remove interval" },
+    { "title": "Photocard: show or hide panel", "command": "layout.toggle", "args": { "id": "photocard" }, "words": "gallery photos sidebar toggle" }
+  ]
+}

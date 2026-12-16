@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="550" height="780" viewBox="0 0 550 780">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0.4" y2="1">
+      <stop offset="0" stop-color="#3a2a5c"/><stop offset="0.55" stop-color="#8c63c9"/><stop offset="1" stop-color="#f3a6c8"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#fff4fb" stop-opacity="0.9"/><stop offset="1" stop-color="#fff4fb" stop-opacity="0"/>
+    </radialGradient>
+    <mask id="crescent">
+      <rect width="550" height="780" fill="black"/>
+      <circle cx="330" cy="250" r="95" fill="white"/>
+      <circle cx="372" cy="222" r="86" fill="black"/>
+    </mask>
+  </defs>
+  <rect width="550" height="780" fill="url(#sky)"/>
+  <circle cx="330" cy="250" r="190" fill="url(#glow)"/>
+  <circle cx="330" cy="250" r="95" fill="#fdf0ff" mask="url(#crescent)"/>
+  <circle cx="90" cy="610" r="60" fill="#ffffff" opacity="0.10"/>
+  <circle cx="460" cy="560" r="36" fill="#ffffff" opacity="0.12"/>
+  <circle cx="210" cy="470" r="22" fill="#ffffff" opacity="0.15"/>
+  <path d="M0 640 C120 590 220 660 330 620 C430 585 500 610 550 600 L550 780 L0 780Z" fill="#2c2046" opacity="0.85"/>
+  <path d="M0 690 C140 650 260 720 380 680 C470 650 520 670 550 665 L550 780 L0 780Z" fill="#1f1733"/>
+  <path d="M120 114 Q120 140 146 140 Q120 140 120 166 Q120 140 94 140 Q120 140 120 114Z" fill="#ffffff"/>
+  <path d="M470 104 Q470 120 486 120 Q470 120 470 136 Q470 120 454 120 Q470 120 470 104Z" fill="#ffe6f6"/>
+  <path d="M80 318 Q80 330 92 330 Q80 330 80 342 Q80 330 68 330 Q80 330 80 318Z" fill="#ffffff"/>
+  <path d="M250 80 Q250 90 260 90 Q250 90 250 100 Q250 90 240 90 Q250 90 250 80Z" fill="#ffffff"/>
+  <path d="M480 400 Q480 420 500 420 Q480 420 480 440 Q480 420 460 420 Q480 420 480 400Z" fill="#fff0fb"/>
+</svg>

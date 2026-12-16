@@ -1,0 +1,26 @@
+name: test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+      - run: npm test
+      - run: npm run coverage
+      - name: Check the installer scripts parse
+        run: |
+          sh -n scripts/install.sh
+          sh -n scripts/uninstall.sh
+      - name: Check the JSON files parse
+        run: node -e 'for (const f of ["mods/photocard/mod.json", "package.json"]) JSON.parse(require("fs").readFileSync(f, "utf8"))'

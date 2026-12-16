@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="550" height="780" viewBox="0 0 550 780">
+  <defs>
+    <linearGradient id="dusk" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffd584"/><stop offset="0.45" stop-color="#ff7597"/><stop offset="1" stop-color="#49376b"/>
+    </linearGradient>
+    <radialGradient id="sun" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#fff6d8"/><stop offset="0.6" stop-color="#ffe2a8"/><stop offset="1" stop-color="#ffe2a8" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="550" height="780" fill="url(#dusk)"/>
+  <circle cx="275" cy="420" r="170" fill="url(#sun)"/>
+  <rect x="0" y="470" width="550" height="10" fill="#ff94af" opacity="0.5"/>
+  <rect x="40" y="505" width="470" height="8" fill="#ff94af" opacity="0.35"/>
+  <rect x="90" y="535" width="370" height="6" fill="#ff94af" opacity="0.25"/>
+  <path d="M0 560 L120 470 L210 540 L330 430 L450 530 L550 470 L550 780 L0 780Z" fill="#574970"/>
+  <path d="M0 640 L150 560 L260 630 L380 570 L550 650 L550 780 L0 780Z" fill="#362a52"/>
+  <path d="M110 128 Q110 150 132 150 Q110 150 110 172 Q110 150 88 150 Q110 150 110 128Z" fill="#ffffff"/>
+  <path d="M430 96 Q430 110 444 110 Q430 110 430 124 Q430 110 416 110 Q430 110 430 96Z" fill="#fffbe8"/>
+  <path d="M480 270 Q480 280 490 280 Q480 280 480 290 Q480 280 470 280 Q480 280 480 270Z" fill="#ffffff"/>
+  <path d="M60 321 Q60 330 69 330 Q60 330 60 339 Q60 330 51 330 Q60 330 60 321Z" fill="#ffffff"/>
+</svg>

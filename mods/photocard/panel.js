@@ -1,0 +1,294 @@
+// The panel: a framed photocard that changes photo on a timer, with a caption under it.
+
+import { div, image } from "gpui-kit";
+import { h_flex, v_flex } from "gpui-base";
+import { checking, nextCommand, notify, settings as appSettings, watchFolder, window } from "herdr";
+import { cardSize, coverBox, intervalLabel, intervalMs, touchedPaths } from "./logic.js";
+import * as photos from "./photos.js";
+import { Slideshow } from "./slideshow.js";
+import { button, cardSettings, claimBlockId, framePaint, hidePanel, icon, iconButton, openSettings, withAlpha } from "./ui.js";
+
+const HEADER = 46;
+const PAD = 14;
+const FRAME = 8;
+const RADIUS = 16;
+const CAPTION = 56;
+const CARD_RATIO = 1.42;
+const MOTION_MS = { slide: 520, fade: 700, none: 0 };
+const SETTLE_MS = 90;
+const RETRY_SECONDS = 60; // restart a folder watch the app reclaimed or refused
+const CLAIM_SECONDS = 30;  // how long to look for a newly docked block to name
+const CURRENT_KEY = "photocard.current";
+
+export class Panel {
+  constructor(cx) {
+    this.gallery = [];        // [{ name, path, sample }]
+    this.sizes = new Map();   // path -> { width, height }, null while reading, false if unreadable
+    this.deck = new Slideshow();
+    this.paused = false;
+    this.changedAt = Date.now();
+    this.seconds = 0;
+    this.width = 0;
+    this.height = 0;
+    this.closed = false;
+    this.watching = null;
+    this.live = !checking();
+    if (!this.live) {
+      cx.spawn(async (cx) => this.reload(cx));
+      return;
+    }
+    this.watch(cx);
+    this.claimed = false;
+    cx.timer.every(1000, (cx) => this.tick(cx));
+    cx.spawn(async (cx) => this.listen(cx));
+  }
+
+  close() {
+    this.closed = true;
+    this.watching?.cancel();
+    this.settle?.cancel();
+  }
+
+  // ------------------------------------------------------------ data
+
+  async reload(cx, stale = []) {
+    if (this.live) await photos.ensureFolder().catch(() => {});
+    const gallery = await photos.listGallery();
+    if (gallery.map((p) => p.path).join("\n") !== this.gallery.map((p) => p.path).join("\n")) {
+      const current = this.gallery[this.deck.index]?.path ?? localStorage.getItem(CURRENT_KEY);
+      this.gallery = gallery;
+      this.deck.reset(gallery.length, gallery.findIndex((p) => p.path === current), shuffled());
+      this.changedAt = Date.now(); // a new list starts a full interval, not one already used up
+    }
+    this.loadSizes(cx, stale);
+    cx.notify();
+  }
+
+  /** Watches the photos folder until the panel closes. tick() restarts a watch that ended. */
+  watch(cx) {
+    if (this.closed || this.watching) return;
+    const dir = photos.photoDir();
+    cx.spawn(async (cx) => {
+      let stale = [];
+      try {
+        for (;;) {
+          const watching = watchFolder(dir);
+          watching.catch(() => {}); // a refused watch is handled below, after the reload
+          this.watching = watching;
+          await this.reload(cx, stale); // catches changes made while nothing was watching
+          const changed = await watching;
+          if (this.closed || !changed.length) return; // closed, or the app reclaimed an idle watch
+          stale = touchedPaths(changed, [...this.sizes.keys()], dir);
+        }
+      } catch {
+        // Refused (too many folders): tick() tries again.
+      } finally {
+        this.watching = null;
+      }
+    });
+  }
+
+  async listen(cx) {
+    for (;;) {
+      const command = await nextCommand();
+      if (command === "next") this.step(1, cx);
+      else if (command === "prev") this.step(-1, cx);
+      else if (command === "toggle") this.togglePause(cx);
+      else if (command === "settings") openSettings();
+      else if (command === "hide") hidePanel();
+    }
+  }
+
+  /** Reads the pixel size of photos on or beside the card. `stale` ones are read again. */
+  loadSizes(cx, stale = []) {
+    const again = new Set(stale);
+    const wanted = this.deck.visible().map((i) => this.gallery[i])
+      .filter((p) => p && (again.has(p.path) || !this.sizes.has(p.path)));
+    // Changed photos that aren't near the card are read when they come up.
+    for (const path of again) if (!wanted.some((p) => p.path === path)) this.sizes.delete(path);
+    if (!wanted.length) return;
+    // A known size stays while it's re-read, so a folder change doesn't flash the photo.
+    for (const p of wanted) if (!this.sizes.get(p.path)) this.sizes.set(p.path, null);
+    cx.spawn(async (cx) => {
+      for (const p of wanted) this.sizes.set(p.path, (await photos.readSize(p.path)) ?? false);
+      cx.notify();
+    });
+  }
+
+  // ------------------------------------------------------------ slideshow
+
+  tick(cx) {
+    this.seconds++;
+    // The first ticks, not init: a block docked a moment ago may not be in layout() yet.
+    if (!this.claimed && this.seconds <= CLAIM_SECONDS) this.claimed = claimBlockId();
+    if (this.seconds % RETRY_SECONDS === 0) this.watch(cx);
+    if (this.deck.setShuffle(shuffled())) {
+      this.loadSizes(cx);
+      cx.notify();
+    }
+    if (this.paused || this.gallery.length < 2) return;
+    if (window()?.visible === false) {
+      this.changedAt = Date.now();
+      return;
+    }
+    const ms = intervalMs(cardSettings().interval);
+    if (ms !== null && Date.now() - this.changedAt >= ms) this.step(1, cx);
+  }
+
+  step(direction, cx) {
+    this.deck.setShuffle(shuffled());
+    if (this.deck.step(direction)) this.moved(cx);
+  }
+
+  show(target, cx) {
+    if (this.deck.show(target, 1)) this.moved(cx);
+  }
+
+  /** The deck moved: remember the photo, read sizes, and re-id the leaver once it's off the card. */
+  moved(cx) {
+    this.changedAt = Date.now();
+    if (this.live) localStorage.setItem(CURRENT_KEY, this.gallery[this.deck.index].path);
+    this.loadSizes(cx);
+    this.settle?.cancel();
+    this.settle = cx.timer.after((MOTION_MS[cardSettings().motion] ?? 0) + SETTLE_MS, (cx) => this.settled(cx));
+    cx.notify();
+  }
+
+  settled(cx) {
+    this.settle = null;
+    if (this.deck.settle()) cx.notify();
+  }
+
+  togglePause(cx) {
+    this.paused = !this.paused;
+    this.changedAt = Date.now();
+    cx.notify();
+  }
+
+  // ------------------------------------------------------------ input
+
+  resize(size, cx) {
+    // Sizes arrive in window pixels; lengths we write are scaled by the zoom.
+    const zoom = Number(appSettings().zoom) || 1;
+    const width = size.width / zoom, height = size.height / zoom;
+    if (Math.abs(width - this.width) < 0.5 && Math.abs(height - this.height) < 0.5) return;
+    this.width = width;
+    this.height = height;
+    cx.notify();
+  }
+
+  drop(paths, cx) {
+    cx.spawn(async (cx) => {
+      try {
+        const result = await photos.addPhotos(paths);
+        photos.reportAdded(result);
+        await this.reload(cx);
+        const first = this.gallery.findIndex((p) => !p.sample && p.name === result.added[0]);
+        if (first >= 0) this.show(first, cx);
+      } catch (error) {
+        notify({ title: "Couldn't add photos", body: String(error?.message ?? error), level: "error" });
+      }
+    });
+  }
+
+  pick(cx) {
+    cx.spawn(async (cx) => {
+      try {
+        if (await photos.pickAndAdd()) await this.reload(cx);
+      } catch (error) {
+        notify({ title: "Couldn't add photos", body: String(error?.message ?? error), level: "error" });
+      }
+    });
+  }
+
+  // ------------------------------------------------------------ view
+
+  render(t) {
+    const s = cardSettings();
+    return v_flex().id("photocard").size_full().min_h(0).bg(t.chrome).text_color(t.foreground)
+      .on_size_change((size, cx) => this.resize(size, cx))
+      .on_drop((event, cx) => this.drop(event.paths, cx))
+      .child(this.header(t, s))
+      .child(this.gallery.length ? this.body(t, s) : this.empty(t));
+  }
+
+  header(t, s) {
+    const many = this.gallery.length > 1;
+    const auto = intervalMs(s.interval) !== null;
+    return h_flex().h(HEADER).flex_none().pl(14).pr(8).gap(2).items_center()
+      .child(h_flex().flex_1().min_w(0).gap(7).items_center().text_size(12.5).font_medium().text_color(t.muted)
+        .child(icon("sparkles", 14).text_color(t.accent))
+        .child(div().truncate().child("Photocard")))
+      .when(many, (el) => el.child(iconButton(t, "pc-prev", "chevron-left", "Previous photo", (_e, cx) => this.step(-1, cx))))
+      .when(many && auto, (el) => el.child(iconButton(t, "pc-play", this.paused ? "play" : "pause",
+        this.paused ? "Resume slideshow" : "Pause slideshow", (_e, cx) => this.togglePause(cx))))
+      .when(many, (el) => el.child(iconButton(t, "pc-next", "chevron-right", "Next photo", (_e, cx) => this.step(1, cx))))
+      .child(iconButton(t, "pc-settings", "settings", "Photocard settings", () => openSettings()))
+      .child(iconButton(t, "pc-hide", "panel-hide", "Hide panel (palette: Photocard: show or hide panel)", () => hidePanel()));
+  }
+
+  body(t, s) {
+    const card = cardSize(this.width, this.height, { header: HEADER, pad: PAD, caption: CAPTION, ratio: CARD_RATIO });
+    return v_flex().flex_1().min_h(0).px(PAD).pb(PAD).gap(10).items_center()
+      .when(card.width > 0, (el) => el.child(this.card(t, s, card.width, card.height)))
+      .child(this.caption(t, s));
+  }
+
+  card(t, s, w, h) {
+    const pw = w - FRAME * 2, ph = h - FRAME * 2;
+    const items = this.deck.layout(s.motion, pw);
+    return div().id("pc-card").relative().w(w).h(h).flex_none().rounded(RADIUS).shadow_lg()
+      .when(this.gallery.length > 1, (el) => el.cursor_pointer().on_click((_e, cx) => this.step(1, cx)))
+      .child(framePaint(t, w, h, RADIUS))
+      .child(div().id("pc-photo").absolute().left(FRAME).top(FRAME).w(pw).h(ph).overflow_hidden().rounded(10).bg(t.background)
+        .children(items.map((item) => this.slide(item, s, pw, ph)))
+        .when(Boolean(s.title), (el) => el.child(this.ribbon(t, s.title))))
+      .when(s.glow, (el) => el.child(div().absolute().top(0).left(0).size_full().rounded(RADIUS).border_2()
+        .border_color(t.accent).loop("opacity", { from: 0.25, to: 0.95, period: 2600 })));
+  }
+
+  slide({ i, key, left, opacity }, s, w, h) {
+    const el = div().id(key).absolute().top(0).left(left).w(w).h(h).overflow_hidden().opacity(opacity)
+      .child(this.picture(this.gallery[i], s.fit, w, h));
+    if (s.motion === "slide") return el.transition("left", { duration: MOTION_MS.slide, easing: "ease-in-out" });
+    if (s.motion === "fade") return el.transition("opacity", { duration: MOTION_MS.fade, easing: "ease-in-out" });
+    return el;
+  }
+
+  picture(photo, fit, w, h) {
+    // Images need pixel sizes: a percentage size (size_full) lays out at zero.
+    const size = this.sizes.get(photo.path);
+    if (fit !== "fill" || !size) return image(photo.path).w(w).h(h);
+    const box = coverBox(size, { width: w, height: h });
+    return image(photo.path).absolute().left(box.left).top(box.top).w(box.width).h(box.height);
+  }
+
+  ribbon(t, title) {
+    return h_flex().absolute().left(0).right(0).bottom(14).justify_center()
+      .child(div().px(14).py(4).rounded(10).bg(withAlpha(t.background, "c0")).border_1()
+        .border_color(withAlpha(t.accent, "80")).text_size(19).font_bold().text_color(t.accent).child(title));
+  }
+
+  caption(t, s) {
+    const count = this.gallery.length;
+    const status = count < 2 ? "" : this.paused ? " · paused" : ` · ${intervalLabel(s.interval)}`;
+    const sample = this.gallery[this.deck.index]?.sample;
+    const detail = sample ? `Sample art · drop your photos here${status}` : `${this.deck.index + 1} of ${count}${status}`;
+    return v_flex().flex_none().items_center().gap(2)
+      .when(Boolean(s.subtitle), (el) => el.child(div().text_size(14).font_semibold().text_color(t.foreground).child(s.subtitle)))
+      .child(div().text_size(11.5).text_color(t.dim).child(detail));
+  }
+
+  empty(t) {
+    return v_flex().flex_1().min_h(0).p(PAD).child(
+      v_flex().id("pc-empty").flex_1().items_center().justify_center().gap(10).p(16).rounded(14)
+        .border_1().border_color(t.border).text_size(12.5).text_color(t.muted)
+        .child(icon("image", 28).text_color(t.accent))
+        .child(div().text_center().child("Drop photos here"))
+        .child(button(t, "pc-empty-add", "Add photos…", "plus", (_e, cx) => this.pick(cx), true)));
+  }
+}
+
+function shuffled() {
+  return cardSettings().order === "shuffle";
+}

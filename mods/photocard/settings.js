@@ -1,0 +1,200 @@
+// The settings page (a dialog): slideshow, look, card text and photos. Saves as you change it.
+
+import { div, image } from "gpui-kit";
+import { h_flex, v_flex, InputState, Input } from "gpui-base";
+import { checking, closeOverlay, notify, props, watchFolder } from "herdr";
+import * as photos from "./photos.js";
+import { button, cardSettings, hidePanel, icon, iconButton, saveSettings, withAlpha } from "./ui.js";
+
+const INTERVALS = [["5", "5 s"], ["30", "30 s"], ["60", "1 min"], ["300", "5 min"], ["off", "Off"]];
+const MOTIONS = [["slide", "Slide"], ["fade", "Fade"], ["none", "None"]];
+const ORDERS = [["order", "In order"], ["shuffle", "Shuffle"]];
+const FITS = [["fill", "Fill the card"], ["whole", "Whole photo"]];
+const GLOWS = [[true, "On"], [false, "Off"]];
+const LABEL_WIDTH = 104;
+const THUMB_W = 92;
+const THUMB_H = 124;
+
+export class SettingsPage {
+  constructor(cx) {
+    const s = cardSettings();
+    this.title = InputState.new({ placeholder: "Text on the card (empty hides it)", value: s.title });
+    this.subtitle = InputState.new({ placeholder: "Line under the card (empty hides it)", value: s.subtitle });
+    this.title.on("change", () => saveSettings({ title: this.title.value() }));
+    this.subtitle.on("change", () => saveSettings({ subtitle: this.subtitle.value() }));
+    this.gallery = [];
+    this.busy = false;
+    this.closed = false;
+    this.live = !checking();
+    cx.spawn(async (cx) => (this.live ? this.watch(cx) : this.reload(cx)));
+  }
+
+  close() {
+    this.closed = true;
+    this.watching?.cancel();
+    this.title.release();
+    this.subtitle.release();
+  }
+
+  async reload(cx) {
+    this.gallery = await photos.listGallery();
+    cx.notify();
+  }
+
+  /** Keeps the photo grid in step with the folder while the page is open. */
+  async watch(cx) {
+    await photos.ensureFolder().catch(() => {});
+    try {
+      for (;;) {
+        const watching = watchFolder(photos.photoDir());
+        watching.catch(() => {}); // a refused watch is handled below, after the reload
+        this.watching = watching;
+        await this.reload(cx); // catches changes made while nothing was watching
+        const changed = await watching;
+        if (this.closed || !changed.length) return; // closed, or the app reclaimed an idle watch
+      }
+    } catch {
+      // Refused: the grid still refreshes after every add and remove made here.
+    }
+  }
+
+  task(cx, work) {
+    if (this.busy) return;
+    this.busy = true;
+    cx.notify();
+    cx.spawn(async (cx) => {
+      try {
+        await work();
+      } catch (error) {
+        notify({ title: "Photocard", body: String(error?.message ?? error), level: "error" });
+      } finally {
+        this.busy = false;
+        await this.reload(cx);
+      }
+    });
+  }
+
+  pick(cx) {
+    this.task(cx, () => photos.pickAndAdd());
+  }
+
+  drop(paths, cx) {
+    this.task(cx, async () => photos.reportAdded(await photos.addPhotos(paths)));
+  }
+
+  remove(photo, cx) {
+    this.task(cx, () => photos.removePhoto(photo.name));
+  }
+
+  openFolder() {
+    photos.openFolder().catch((error) =>
+      notify({ title: "Couldn't open the folder", body: String(error?.message ?? error), level: "error" }));
+  }
+
+  done() {
+    closeOverlay(props().overlay);
+  }
+
+  hide() {
+    hidePanel();
+    this.done();
+  }
+
+  // ------------------------------------------------------------ view
+
+  render(t) {
+    const s = cardSettings();
+    return v_flex().id("pc-settings").size_full().min_h(0).bg(t.popover).rounded(8).text_size(13).text_color(t.foreground)
+      .on_drop((event, cx) => this.drop(event.paths, cx))
+      .child(this.top(t))
+      .child(v_flex().id("pc-settings-body").flex_1().min_h(0).overflow_y_scrollbar().px(20).pb(18).gap(20)
+        .child(this.section(t, "Slideshow", [
+          this.row(t, "Change photo", this.choices(t, "pc-interval", s.interval, INTERVALS, (v) => saveSettings({ interval: v }))),
+          this.row(t, "Animation", this.choices(t, "pc-motion", s.motion, MOTIONS, (v) => saveSettings({ motion: v }))),
+          this.row(t, "Order", this.choices(t, "pc-order", s.order, ORDERS, (v) => saveSettings({ order: v }))),
+        ]))
+        .child(this.section(t, "Look", [
+          this.row(t, "Photo fit", this.choices(t, "pc-fit", s.fit, FITS, (v) => saveSettings({ fit: v }))),
+          this.row(t, "Glow", this.choices(t, "pc-glow", s.glow, GLOWS, (v) => saveSettings({ glow: v }))),
+          this.row(t, "Card text", this.input(t, "pc-title", this.title)),
+          this.row(t, "Caption", this.input(t, "pc-subtitle", this.subtitle)),
+          this.row(t, "Panel", h_flex().flex_1().min_w(0).gap(10).items_center()
+            .child(button(t, "pc-hide-panel", "Hide panel", "panel-hide", () => this.hide()))
+            .child(div().flex_1().min_w(0).text_size(11.5).text_color(t.dim)
+              .child("To bring it back, run Photocard: show or hide panel (Ctrl+Shift+P)."))),
+        ]))
+        .child(this.photoSection(t)))
+      .child(this.footer(t));
+  }
+
+  top(t) {
+    return h_flex().flex_none().px(20).pt(18).pb(14).gap(8).items_center()
+      .child(icon("sparkles", 16).text_color(t.accent))
+      .child(div().flex_1().text_size(15).font_semibold().child("Photocard settings"))
+      .child(div().text_size(11).text_color(t.dim).child("Esc"))
+      .child(iconButton(t, "pc-close", "x", "Close", () => this.done()));
+  }
+
+  section(t, title, rows) {
+    return v_flex().gap(10)
+      .child(div().text_size(11).font_medium().text_color(t.dim).child(title.toUpperCase()))
+      .children(rows);
+  }
+
+  row(t, label, control) {
+    return h_flex().gap(12).items_center()
+      .child(div().w(LABEL_WIDTH).flex_none().text_color(t.muted).child(label))
+      .child(h_flex().flex_1().min_w(0).child(control));
+  }
+
+  choices(t, id, value, list, onPick) {
+    return h_flex().gap(2).p(3).rounded(9).bg(t.raised).flex_wrap()
+      .children(list.map(([choice, label]) => {
+        const on = choice === value;
+        return h_flex().id(`${id}-${String(choice)}`).h(26).px(10).items_center().rounded(7).text_size(12)
+          .cursor_pointer().text_color(on ? t.solid_foreground : t.muted)
+          .when(on, (el) => el.bg(t.solid))
+          .when(!on, (el) => el.hover((st) => st.bg(t.hover).text_color(t.foreground)))
+          .on_click(() => onPick(choice))
+          .child(label);
+      }));
+  }
+
+  input(t, id, state) {
+    return div().id(id).flex_1().min_w(0).h(32).px(10).flex().items_center().rounded(8).border_1()
+      .border_color(t.input).bg(t.background).cursor_text()
+      .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
+      .child(Input.new(state).h_full().w_full().text_size(12.5).text_color(t.foreground));
+  }
+
+  photoSection(t) {
+    const own = this.gallery.filter((p) => !p.sample);
+    const shown = own.length ? own : this.gallery;
+    const hint = own.length
+      ? "Drop images here or on the panel. Removing a photo deletes only the gallery's copy."
+      : "Showing sample art. Add photos, drop images here, or copy them into the folder.";
+    return v_flex().gap(10)
+      .child(h_flex().gap(8).items_center()
+        .child(div().flex_1().text_size(11).font_medium().text_color(t.dim).child(own.length ? `PHOTOS · ${own.length}` : "PHOTOS"))
+        .child(button(t, "pc-open", "Open folder", "folder", () => this.openFolder()))
+        .child(button(t, "pc-add", this.busy ? "Adding…" : "Add photos…", "plus", (_e, cx) => this.pick(cx), true)))
+      .child(div().text_size(11.5).text_color(t.dim).child(hint))
+      .child(h_flex().flex_wrap().gap(10).children(shown.map((p) => this.thumb(t, p))));
+  }
+
+  thumb(t, photo) {
+    return div().id(`pc-thumb-${photo.path}`).relative().w(THUMB_W).h(THUMB_H).flex_none().rounded(8).overflow_hidden()
+      .bg(t.background).border_1().border_color(t.border).tooltip(photo.name)
+      .child(image(photo.path).w(THUMB_W - 2).h(THUMB_H - 2))
+      .when(!photo.sample, (el) => el.child(h_flex().id(`pc-remove-${photo.path}`).absolute().top(4).right(4).size(22)
+        .items_center().justify_center().rounded(11).bg(withAlpha(t.popover, "d9")).text_color(t.foreground)
+        .cursor_pointer().hover((st) => st.bg(t.blocked).text_color(t.background)).tooltip("Remove from gallery")
+        .on_click((_e, cx) => this.remove(photo, cx)).child(icon("x", 12))));
+  }
+
+  footer(t) {
+    return h_flex().flex_none().px(20).py(12).gap(8).items_center().border_t(1).border_color(t.border)
+      .child(div().flex_1().text_size(11.5).text_color(t.dim).child("Changes save automatically."))
+      .child(button(t, "pc-done", "Done", null, () => this.done(), true));
+  }
+}

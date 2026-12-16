@@ -1,0 +1,9 @@
+node_modules/
+*.log
+.DS_Store
+Thumbs.db
+# Personal photos never belong in this repo; they live in ~/.config/herdr-app/photocard/photos/.
+photos/
+# Written by the Herdr app into an installed or linked mod folder.
+mods/photocard/jsconfig.json
+mods/photocard/*.d.ts
