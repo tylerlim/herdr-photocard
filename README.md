@@ -12,7 +12,7 @@ slide or fade animation.
 - **A Session goal card:** under the photo, the agent you're looking at and its live
   status (every agent Herdr detects), plus its task list with progress for Claude Code.
   See [Session goal card](#session-goal-card).
-- **Hide it when you need the room:** the panel's hide button, or the palette.
+- **Fold it when you need the room:** the panel folds to a thin strip, like Herdr's sidebar, and one click brings it back.
 - **Follows your theme:** the frame, glow and text use your theme's colors.
 - **Sample art included:** it works right after install, and your own photos replace
   the samples.
@@ -37,8 +37,10 @@ Requires the Herdr desktop app (`herdr-app`) 0.1.21 or newer.
    - Slide, Fade or no animation
    - in order or shuffled
    - the text on the card and the line under it
-5. **Need the room?** Click the hide button at the panel's top right. To bring it back,
-   press **Ctrl+Shift+P** and run **Photocard: show or hide panel**.
+5. **Need the room?** Click the fold button at the panel's top right. The panel folds to
+   a thin strip, and the same button on the strip brings it back at its old width. To
+   remove it completely, use **gear › Panel › Hide**; then bring it back with
+   **Ctrl+Shift+P** › **Photocard: show or hide panel**.
 
 ## Install
 
@@ -96,7 +98,8 @@ kept.
 | Remove a photo | **Gear**, then the **×** on its thumbnail (only the gallery's copy is deleted) |
 | Next / previous | Click the card or the arrows, or use the palette (Ctrl+Shift+P): *Photocard: next photo* |
 | Pause the slideshow | The pause button, or *Photocard: pause or play* |
-| Hide or show the panel | The hide button at the panel's top right, or **gear › Panel › Hide panel**. To bring it back, use *Photocard: show or hide panel* in the palette |
+| Fold or unfold the panel | The fold button at the panel's top right (on the folded strip it unfolds), **gear › Panel › Fold**, or *Photocard: fold or unfold panel* |
+| Hide or show the panel | **Gear › Panel › Hide**. To bring it back, use *Photocard: show or hide panel* in the palette |
 | Change timing, animation, fit, glow | **Gear** (*Photocard: settings*) |
 | Show or hide the Session goal card | **Gear › Session goal › Show**, or *Photocard: show or hide session goal* |
 | Put text on the card | **Gear › Card text**: for example `IU • LILAC`. Leave it empty for no text |
@@ -266,7 +269,9 @@ Herdr asks shared mods to say this up front. Photocard:
 - **Writes** only under `~/.config/herdr-app/photocard/`.
 - **Renames** its own block in the shown layout to `photocard` when Herdr gave it a
   random id. It uses the app's `layout.set`, which also saves your current panel sizes
-  into the layout file. It hides and shows that block when you ask.
+  into the layout file. It hides and shows that block when you ask, and folds it by
+  resizing it (`layout.resize`), which Herdr keeps like a drag. It remembers the
+  panel's last full width in the mod's `localStorage` to unfold back to it.
 - **Runs** a file manager (`explorer`, `open` or `xdg-open`) for **Open folder**.
 - **Runs a copy** (PowerShell on Windows, `cp` elsewhere) when a picked file is outside
   your home folder.
@@ -314,6 +319,7 @@ layouts still need the `{"mod": "photocard"}` block removed by hand.
   see the entire image.
 - **A photo doesn't appear.** Check that it is JPG, PNG, WebP, GIF, BMP or SVG, and run
   `herdr-app status` to see any errors.
+- **The panel is a thin strip.** It's folded: click the button at its top.
 - **The panel is gone.** It may only be hidden: press **Ctrl+Shift+P** and run
   **Photocard: show or hide panel**.
 - **No panel after uninstalling and installing again.** Herdr docks a mod by itself only

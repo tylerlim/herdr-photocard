@@ -5,11 +5,14 @@ import { h_flex, v_flex } from "gpui-base";
 import { agents, checking, focused, nextCommand, notify, panes, settings as appSettings, watchFolder, window } from "herdr";
 import { goalCard } from "./goalcard.js";
 import * as goals from "./goals.js";
-import { cardSize, coverBox, intervalLabel, intervalMs, touchedPaths } from "./logic.js";
+import { cardSize, coverBox, intervalLabel, intervalMs, isRail, touchedPaths } from "./logic.js";
 import * as photos from "./photos.js";
 import { agentKind, elapsedLabel, goalCardHeight, pickAgent, pickGoal, sessionTitle, summarize, visibleTasks } from "./session.js";
 import { Slideshow } from "./slideshow.js";
-import { button, cardSettings, claimBlockId, framePaint, hidePanel, icon, iconButton, openSettings, saveSettings, withAlpha } from "./ui.js";
+import {
+  button, cardSettings, claimBlockId, foldPanel, framePaint, hidePanel, icon, iconButton, openSettings, rememberWidth,
+  saveSettings, unfoldPanel, withAlpha,
+} from "./ui.js";
 
 const HEADER = 46;
 const PAD = 14;
@@ -155,6 +158,7 @@ export class Panel {
       else if (command === "toggle") this.togglePause(cx);
       else if (command === "settings") openSettings();
       else if (command === "hide") hidePanel();
+      else if (command === "fold") (isRail(this.width) ? unfoldPanel() : foldPanel());
       else if (command === "goal") this.toggleGoal(cx);
     }
   }
@@ -191,6 +195,12 @@ export class Panel {
       this.watchGoals(cx);
     }
     if (this.seconds % GOAL_REFRESH === 0 && cardSettings().goal) cx.notify();
+    // Remember the full width (at most once a second, not on every step of a drag) for unfolding.
+    const full = Math.round(this.width);
+    if (!isRail(full) && full > 0 && full !== this.savedWidth) {
+      this.savedWidth = full;
+      rememberWidth(full);
+    }
     if (this.deck.setShuffle(shuffled())) {
       this.loadSizes(cx);
       cx.notify();
@@ -279,6 +289,7 @@ export class Panel {
   // ------------------------------------------------------------ view
 
   render(t) {
+    if (isRail(this.width)) return this.rail(t);
     const s = cardSettings();
     return v_flex().id("photocard").size_full().min_h(0).bg(t.chrome).text_color(t.foreground)
       .on_size_change((size, cx) => this.resize(size, cx))
@@ -299,7 +310,16 @@ export class Panel {
         this.paused ? "Resume slideshow" : "Pause slideshow", (_e, cx) => this.togglePause(cx))))
       .when(many, (el) => el.child(iconButton(t, "pc-next", "chevron-right", "Next photo", (_e, cx) => this.step(1, cx))))
       .child(iconButton(t, "pc-settings", "settings", "Photocard settings", () => openSettings()))
-      .child(iconButton(t, "pc-hide", "panel-hide", "Hide panel (palette: Photocard: show or hide panel)", () => hidePanel()));
+      .child(iconButton(t, "pc-fold", "panel-right", "Fold panel", () => foldPanel()));
+  }
+
+  /** Folded (or dragged narrow): a strip with the button that brings the panel back, like Herdr's sidebar. */
+  rail(t) {
+    return v_flex().id("photocard").size_full().min_h(0).items_center().bg(t.chrome).text_color(t.foreground)
+      .on_size_change((size, cx) => this.resize(size, cx))
+      .child(h_flex().h(HEADER).flex_none().items_center().justify_center()
+        .child(iconButton(t, "pc-unfold", "panel-right", "Show Photocard", () => unfoldPanel())))
+      .child(icon("sparkles", 14).text_color(t.accent));
   }
 
   body(t, s) {

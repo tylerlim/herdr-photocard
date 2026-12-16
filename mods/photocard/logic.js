@@ -137,6 +137,27 @@ export function placements({ index, outgoing, direction, upcoming, previous, mot
 // ---------------------------------------------------------------- geometry
 
 /** The card's size inside a panel, keeping `ratio` (height / width). Zero when it can't fit. */
+// ---------------------------------------------------------------- folding
+
+/** Folded, the panel is a strip as wide as Herdr's folded sidebar. */
+export const RAIL_WIDTH = 44;
+const RAIL_BELOW = 160; // like Herdr's sidebar mods: narrower than this draws the compact rail
+const UNFOLD_DEFAULT = 300;
+const UNFOLD_MIN = 200;
+const UNFOLD_MAX = 640;
+
+/** True when the panel is narrow enough for the rail (0 = not measured yet). */
+export function isRail(width) {
+  return width > 0 && width < RAIL_BELOW;
+}
+
+/** The width to unfold to: the last full width, kept within sensible limits. */
+export function unfoldWidth(saved) {
+  const width = Number(saved);
+  if (!Number.isFinite(width) || width <= 0) return UNFOLD_DEFAULT;
+  return Math.min(UNFOLD_MAX, Math.max(UNFOLD_MIN, Math.round(width)));
+}
+
 export function cardSize(panelWidth, panelHeight, { header, pad, caption, ratio }) {
   const room = panelHeight - header - caption - pad * 2;
   const width = Math.floor(Math.min(panelWidth - pad * 2, room / ratio));

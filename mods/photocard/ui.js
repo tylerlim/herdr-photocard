@@ -3,7 +3,7 @@
 import { svg, Background, PathBuilder } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { layout, notify, openOverlay, run, setShared, shared } from "herdr";
-import { normalizeSettings, planBlockId } from "./logic.js";
+import { RAIL_WIDTH, normalizeSettings, planBlockId, unfoldWidth } from "./logic.js";
 
 /** Every setting, in shared state: it persists and both views re-render when it changes. */
 const SETTINGS_KEY = "photocard.settings";
@@ -30,11 +30,38 @@ export function claimBlockId() {
   return plan.status !== "absent";
 }
 
-/** Hides this panel's own block, whatever its id; the palette entry brings it back. */
-export function hidePanel() {
+/** This panel's block id in the shown layout, whatever it is; null (with a warning) if absent. */
+function panelId() {
   const { current } = planBlockId(layout(), "photocard", BLOCK_ID);
-  if (current) run("layout.hide", { id: current });
-  else notify({ title: "Photocard", body: "Couldn't find the panel in this layout.", level: "warning" });
+  if (!current) notify({ title: "Photocard", body: "Couldn't find the panel in this layout.", level: "warning" });
+  return current;
+}
+
+/** Hides this panel's own block completely; the palette entry brings it back. */
+export function hidePanel() {
+  const id = panelId();
+  if (id) run("layout.hide", { id });
+}
+
+/** The panel's last full width, so unfolding goes back to it. */
+const WIDTH_KEY = "photocard.width";
+
+export function rememberWidth(width) {
+  localStorage.setItem(WIDTH_KEY, String(Math.round(width)));
+}
+
+/**
+ * Folds the panel to a strip with a button that brings it back, like Herdr's own sidebar.
+ * A resize is a click (kept in Herdr's layout state), so the layout file isn't edited.
+ */
+export function foldPanel() {
+  const id = panelId();
+  if (id) run("layout.resize", { id, px: RAIL_WIDTH });
+}
+
+export function unfoldPanel() {
+  const id = panelId();
+  if (id) run("layout.resize", { id, px: unfoldWidth(localStorage.getItem(WIDTH_KEY)) });
 }
 
 export function openSettings() {

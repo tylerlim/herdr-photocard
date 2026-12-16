@@ -26,8 +26,8 @@ and the card's text.
 - On the left: a sparkles icon (14 px, `accent`) and "Photocard" (12.5 px, medium,
   `muted`).
 - On the right: 26 px icon buttons (`dim`, hovering to `hover`/`foreground`) for
-  previous, pause/play and next, then a gear and a hide button (a panel icon with an
-  arrow pointing right).
+  previous, pause/play and next, then a gear and a fold button (`panel-right`: a panel
+  icon with its right column marked).
   - Previous and next show only with 2+ photos.
   - Pause/play shows only with 2+ photos and an interval other than Off.
 
@@ -62,8 +62,9 @@ image icon, "Drop photos here" and an **Add photos…** button.
   - Photo fit: Fill the card / Whole photo
   - Glow: On / Off
   - Card text and Caption: text inputs
-  - Panel: a **Hide panel** button, with the wrapping hint "To bring it back, run
-    Photocard: show or hide panel (Ctrl+Shift+P)."
+  - Panel: **Fold** (`panel-right`) and **Hide** (`panel-hide`) buttons, with the
+    wrapping hint "Fold leaves a thin strip with a button to bring the panel back. Hide
+    removes it until you run Photocard: show or hide panel (Ctrl+Shift+P)."
 - **PHOTOS section:**
   - The count, plus **Open folder** and **Add photos…** (primary) buttons.
   - A hint line.
@@ -118,9 +119,20 @@ at 35% and radius 14.
 - **None.** Photos swap at once.
 - **Clicks.** Clicking the card goes to the next photo. The header buttons and the palette
   entries *Photocard: next photo / previous photo / pause or play / settings* do the same
-  things (mod commands `next`, `prev`, `toggle`, `settings`, plus `hide`).
+  things (mod commands `next`, `prev`, `toggle`, `settings`, plus `hide` and `fold`).
+- **Fold and unfold**, like Herdr's own sidebar, so the panel never disappears by
+  accident.
+  - The fold button, **Fold** in settings and the `fold` command (palette:
+    *Photocard: fold or unfold panel*) run `layout.resize {id, px: 44}`.
+  - Narrower than 160 px (folded, or dragged that narrow), the panel draws a rail
+    instead: `chrome` background, the same fold button in a 44 px header row (tooltip
+    "Show Photocard"), and a sparkles icon under it.
+  - The button on the rail, or `fold` again, resizes back to the last full width. The
+    panel saves its width to `localStorage` (`photocard.width`) at most once a second
+    while it's 160 px or wider; unfolding uses it, kept within 200–640 px (300 if none).
+  - A resize is a layout click, so it survives restarts without editing the layout file.
 - **Hide and show.**
-  - The hide button, **Hide panel** in settings and the `hide` command run
+  - **Hide** in settings and the `hide` command run
     `layout.hide {id: "photocard"}`.
   - The palette entry *Photocard: show or hide panel* is the app command
     `layout.toggle {id: "photocard"}`, so it works while the panel is hidden.
