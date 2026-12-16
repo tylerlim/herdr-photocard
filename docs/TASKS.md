@@ -46,5 +46,8 @@
 - [x] No "LILAC" on the card: the card text is empty by default
 
 ## Phase 6: Ship
-- [ ] `git init`, first commit
-- [ ] Public GitHub repo with the topic `herdr-mod`, then push
+- [x] `git init`, first commit
+- [x] Push to `tylerlim/herdr-photocard` (private), with topics, issues on, wiki and projects off, and CI passing
+- [x] Open-source files: LICENSE, CONTRIBUTING, SECURITY, CHANGELOG, issue and PR templates, test workflow
+- [x] v0.1.0 created as a draft release
+- [ ] Owner reviews the repo, then makes it public and publishes the v0.1.0 draft (herdr.dev/mods lists it within the hour)
