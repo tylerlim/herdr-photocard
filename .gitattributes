@@ -1,0 +1,3 @@
+# Keep LF everywhere, so scripts/install.sh runs from a Windows clone too.
+* text=auto eol=lf
+*.png binary
