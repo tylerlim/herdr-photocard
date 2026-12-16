@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   baseName, cardSize, coverBox, freeName, imageSize, intervalLabel, intervalMs, isPhoto,
   normalizeSettings, pickUpcoming, placements, prevIndex, planBlockId, psLiteral, sortPhotos, touchedPaths, DEFAULT_SETTINGS,
+  RAIL_WIDTH, isRail, unfoldWidth,
 } from "../mods/photocard/logic.js";
 
 const bytes = (...parts) => Uint8Array.from(parts.flat());
@@ -314,5 +315,23 @@ describe("planBlockId", () => {
     assert.equal(skip(optioned).status, "skip", "an option patches it by id");
     const stacked = { id: "root", type: "stack", active: GEN, children: [block(GEN, "photocard"), block("z", "agents")] };
     assert.equal(skip(stacked).status, "skip", "a stack selects it by id");
+  });
+});
+
+describe("folding", () => {
+  test("folded is Herdr's sidebar rail width; anything under 160 px draws the rail", () => {
+    assert.equal(RAIL_WIDTH, 44);
+    assert.equal(isRail(44), true);
+    assert.equal(isRail(159), true);
+    assert.equal(isRail(160), false);
+    assert.equal(isRail(300), false);
+    assert.equal(isRail(0), false, "not measured yet: draw the full panel");
+  });
+
+  test("unfolding goes back to the last full width, kept within sensible limits", () => {
+    assert.equal(unfoldWidth(340), 340);
+    assert.equal(unfoldWidth(120), 200);
+    assert.equal(unfoldWidth(2000), 640);
+    for (const missing of [null, undefined, NaN, 0, "abc"]) assert.equal(unfoldWidth(missing), 300, String(missing));
   });
 });

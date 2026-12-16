@@ -8,6 +8,7 @@
     { "title": "Photocard: pause or play", "command": "photocard.toggle", "words": "gallery slideshow" },
     { "title": "Photocard: settings", "command": "photocard.settings", "words": "gallery photos add remove interval" },
     { "title": "Photocard: show or hide session goal", "command": "photocard.goal", "words": "agent claude tasks progress card" },
+    { "title": "Photocard: fold or unfold panel", "command": "photocard.fold", "words": "collapse expand strip rail sidebar" },
     { "title": "Photocard: show or hide panel", "command": "layout.toggle", "args": { "id": "photocard" }, "words": "gallery photos sidebar toggle" }
   ]
 }

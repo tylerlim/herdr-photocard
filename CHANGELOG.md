@@ -2,6 +2,13 @@
 
 ## 0.2.0 (unreleased)
 
+**Fold the panel**
+- The header's hide button is now a fold button. The panel folds to a thin strip, like
+  Herdr's sidebar, and the strip's button brings it back at its last width. Before, a
+  hidden panel could only come back through the palette.
+- Also **gear › Panel › Fold** and *Photocard: fold or unfold panel*. **Hide** stays in
+  settings for removing the panel completely.
+
 **Session goal card**
 - A card under the photo follows the agent you're looking at. It shows the session's
   title, a live Working / Needs you / Done / Idle chip, and how long the agent has been

@@ -5,7 +5,7 @@ import { h_flex, v_flex, InputState, Input } from "gpui-base";
 import { checking, closeOverlay, notify, props, watchFolder } from "herdr";
 import { readHookState } from "./goals.js";
 import * as photos from "./photos.js";
-import { button, cardSettings, hidePanel, icon, iconButton, saveSettings, withAlpha } from "./ui.js";
+import { button, cardSettings, foldPanel, hidePanel, icon, iconButton, saveSettings, withAlpha } from "./ui.js";
 
 const INTERVALS = [["5", "5 s"], ["30", "30 s"], ["60", "1 min"], ["300", "5 min"], ["off", "Off"]];
 const MOTIONS = [["slide", "Slide"], ["fade", "Fade"], ["none", "None"]];
@@ -106,6 +106,11 @@ export class SettingsPage {
     this.done();
   }
 
+  fold() {
+    foldPanel();
+    this.done();
+  }
+
   // ------------------------------------------------------------ view
 
   render(t) {
@@ -124,10 +129,12 @@ export class SettingsPage {
           this.row(t, "Glow", this.choices(t, "pc-glow", s.glow, ON_OFF, (v) => saveSettings({ glow: v }))),
           this.row(t, "Card text", this.input(t, "pc-title", this.title)),
           this.row(t, "Caption", this.input(t, "pc-subtitle", this.subtitle)),
-          this.row(t, "Panel", h_flex().flex_1().min_w(0).gap(10).items_center()
-            .child(button(t, "pc-hide-panel", "Hide panel", "panel-hide", () => this.hide()))
-            .child(div().flex_1().min_w(0).text_size(11.5).text_color(t.dim)
-              .child("To bring it back, run Photocard: show or hide panel (Ctrl+Shift+P)."))),
+          this.row(t, "Panel", v_flex().flex_1().min_w(0).gap(6)
+            .child(h_flex().gap(8).items_center()
+              .child(button(t, "pc-fold-panel", "Fold", "panel-right", () => this.fold()))
+              .child(button(t, "pc-hide-panel", "Hide", "panel-hide", () => this.hide())))
+            .child(div().text_size(11.5).text_color(t.dim)
+              .child("Fold leaves a thin strip with a button to bring the panel back. Hide removes it until you run Photocard: show or hide panel (Ctrl+Shift+P)."))),
         ]))
         .child(this.goalSection(t, s))
         .child(this.photoSection(t)))
