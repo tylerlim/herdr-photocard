@@ -74,7 +74,7 @@ See [SESSION_GOAL_PLAN.md](SESSION_GOAL_PLAN.md).
 ## Phase D: Install and docs
 - [x] Installers: the opt-in hook question and flags; uninstallers remove the hook first
 - [x] README, RECIPE, CHANGELOG 0.2.0
-- [ ] preview.png with the goal card (a demo pane and sample tasks; needs your screen for a minute, so later)
+- [x] preview.png with the goal card (sample art, a demo pane name and sample tasks; restored afterwards)
 
 ## Phase E: Verify and save
 - [x] Coverage of 80% or more; `herdr-app check`; live tests in the app

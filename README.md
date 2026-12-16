@@ -4,7 +4,7 @@ A photo gallery panel for the [Herdr](https://herdr.dev) desktop app. It shows a
 "photocard" on the right side of your window and changes the photo on its own, with a
 slide or fade animation.
 
-![Photocard: the panel and its settings page](preview.png)
+![Photocard: the panel with its Session goal card, next to the settings page](preview.png)
 
 - **Your photos:** drop images on the panel, or use **Add photos…** in settings.
 - **A slideshow:** every 5 s, 30 s, 1 min or 5 min, or off. Photos go in order or shuffled.
