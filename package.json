@@ -1,6 +1,6 @@
 {
   "name": "herdr-photocard",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "A photo gallery panel (photocard) for the Herdr desktop app, with a Session goal card showing the focused agent's status and Claude Code task progress",
   "private": true,
   "type": "module",
