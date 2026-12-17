@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 (2026-12-17)
 
 **Your own photo folder**
 - **Gear › Your folder › Choose folder…** shows the photos of a folder you choose, next to
