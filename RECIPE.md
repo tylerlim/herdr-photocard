@@ -110,6 +110,13 @@ at 35% and radius 14.
    - "+N more" when some are cut
 6. Without tasks or sub-agents: one hint line instead.
 
+**Folding and opening.** The title (with tasks) and the "Sub-agents" heading end in a
+`dim` chevron: down when shown, right when folded. Clicking one folds that list away; a
+folded task list keeps its "N/M tasks complete" bar. "+N more" (with a chevron down) opens
+the whole list in a box up to 4 rows taller (sub-agents: up to 4 rows) that scrolls with a
+scrollbar, and turns into "Show less". `listLayout` in `session.js` works out the rows and
+the height to reserve. The panel keeps these choices until Herdr restarts.
+
 **Data.**
 - The agent comes from `agents()`: the focused one, else the agent in the focused pane,
   else the highest `seq`.

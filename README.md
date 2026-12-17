@@ -186,6 +186,11 @@ agents.
 - the sub-agents Claude starts, after the task list: ⚡ with how long it has run, then
   ✓ *Done* for 10 minutes once it finishes. The two newest show, then "+N more".
 
+**Folding and opening the lists.** Click the session's title to fold the task list away
+(its progress bar stays), and click **Sub-agents** to fold that section. Click again to
+bring it back; the arrow on the right shows which way it is. Click **+N more** to open the
+whole list, which scrolls when it's long, and **Show less** to put it back.
+
 Claude writes a task list only for multi-step work, so many sessions show status only.
 That's normal.
 

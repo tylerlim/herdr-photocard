@@ -6,6 +6,9 @@
 - With Claude Code, the card lists the sub-agents Claude starts, after the task list:
   ⚡ and how long it has run, then ✓ Done for 10 minutes. The two newest show, then
   "+N more". It also shows in sessions without a task list.
+- Lists on the card fold and open: click the session's title or **Sub-agents** to fold
+  that list away, and **+N more** to see the whole list (it scrolls); **Show less** puts it
+  back.
 - The hook now also runs on `SubagentStart` and `SubagentStop`. An older install shows
   as connected, and the installer adds the two new entries when it refreshes the hook.
 

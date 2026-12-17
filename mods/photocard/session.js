@@ -150,6 +150,19 @@ export function cheerPoints(summary) {
   return summary.done * POINTS_PER_TASK;
 }
 
+/**
+ * A card list you can fold away or open with its "+N more" row. Shut, it's `shut` (a window of
+ * `all`); open, every row of `all` in a box at most `openMax` rows high that scrolls. `toggle`
+ * says whether the "+N more" / "Show less" row shows, and `slots` how many rows of height to
+ * reserve. Other fields of `shut` (like a running count) are kept.
+ */
+export function listLayout({ all, shut, open = false, folded = false, openMax = Infinity }) {
+  if (folded) return { ...shut, rows: [], more: 0, open: false, toggle: false, slots: 0, folded: true };
+  if (shut.more <= 0) return { ...shut, more: 0, open: false, toggle: false, slots: shut.rows.length, folded: false };
+  if (!open) return { ...shut, open: false, toggle: true, slots: shut.rows.length, folded: false };
+  return { ...shut, rows: all, more: 0, open: true, toggle: true, slots: Math.min(all.length, openMax), folded: false };
+}
+
 // ---------------------------------------------------------------- labels
 
 export function cleanTitle(title) {
@@ -189,24 +202,29 @@ export function hookConnected(settingsText) {
 // ---------------------------------------------------------------- size
 
 /** The card's height for what it shows: rows plus gaps plus padding. */
-export function goalCardHeight({ agent, tasks = 0, more = false, cheer = false, subagents = 0, subagentsMore = false }) {
+export function goalCardHeight({
+  agent, tasks = 0, more = false, cheer = false, tasksFolded = false,
+  subagents = 0, subagentsMore = false, subagentsFolded = false,
+}) {
   const r = GOAL_ROWS;
   const list = (n) => n * r.task + (n - 1) * r.taskGap;
   let rows;
   if (!agent) rows = [r.header, r.hint];
   else {
     rows = [r.header, r.chip, r.title];
-    if (tasks) {
-      rows.push(list(tasks));
-      if (more) rows.push(r.more);
+    const hasTasks = tasks > 0 || tasksFolded, hasSubagents = subagents > 0 || subagentsFolded;
+    if (hasTasks) {
+      if (!tasksFolded) rows.push(list(tasks));
+      if (!tasksFolded && more) rows.push(r.more);
       rows.push(r.footer);
       if (cheer) rows.push(r.cheer);
     }
-    if (subagents) {
-      rows.push(r.subHead, list(subagents));
-      if (subagentsMore) rows.push(r.more);
+    if (hasSubagents) {
+      rows.push(r.subHead);
+      if (!subagentsFolded) rows.push(list(subagents));
+      if (!subagentsFolded && subagentsMore) rows.push(r.more);
     }
-    if (!tasks && !subagents) rows.push(r.hint);
+    if (!hasTasks && !hasSubagents) rows.push(r.hint);
   }
   return r.pad * 2 + rows.reduce((sum, h) => sum + h, 0) + r.gap * (rows.length - 1);
 }
