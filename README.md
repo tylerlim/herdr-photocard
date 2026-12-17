@@ -97,6 +97,11 @@ kept.
 > and Photocard isn't in any personal layout yet, the installer asks whether to switch you
 > to your own copy of it. Ctrl+Shift+L switches back.
 >
+> The copy still follows your theme: the Herdr layout takes its colors from your theme
+> setting, and a theme chosen in the theme picker applies to every layout. A copy of
+> Terminals or Herdr 98 keeps that layout's own look as it was when copied. Herdr never
+> updates a copy, so later changes Herdr makes to its built-in layouts don't reach it.
+>
 > To answer in advance — or when running non-interactively (such as through a coding
 > agent) — pass `-CopyLayout` or `-NoLayoutCopy` (Windows), or `--copy-layout` or
 > `--no-layout-copy` (macOS and Linux). Re-running with `-CopyLayout` / `--copy-layout`
