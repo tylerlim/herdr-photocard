@@ -114,7 +114,7 @@ kept.
 | To… | Do this |
 |---|---|
 | Add photos | Drop images on the panel or the settings page, or use **gear › Add photos…**, or copy files into `~/.config/herdr-app/photocard/photos/` |
-| Show a folder of your own photos | **Gear › Your folder › Choose folder…**. Photos you add, change or delete there follow on the panel. **Stop** goes back to only the photos added in the gallery |
+| Show a folder of your own photos | **Gear › Your folder › Choose folder…**. Photos you add, change or delete there follow on the panel. **Unlink** goes back to only the photos added in the gallery; nothing in your folder is deleted |
 | Remove a photo | **Gear**, then the **×** on its thumbnail (only the gallery's copy is deleted). A photo from your folder has no **×**: delete it in the folder |
 | Next / previous | Click the card or the arrows, or use the palette (Ctrl+Shift+P): *Photocard: next photo* |
 | Pause the slideshow | The pause button, or *Photocard: pause or play* |

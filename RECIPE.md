@@ -74,7 +74,7 @@ image icon, "Drop photos here" and an **Add photos…** button.
 - **PHOTOS section:**
   - The count, plus **Open folder** and **Add photos…** (primary) buttons.
   - A **Your folder** row: the chosen folder (cut at the start, so its own name shows) or
-    "None", **Choose folder…** / **Change…**, and **Stop** while one is chosen.
+    "None", **Choose folder…** / **Change…**, and **Unlink** while one is chosen.
   - A hint line.
   - A wrapping grid of 92 × 124 thumbnails, each with a 22 px round × in the top
     right. There's no × on the samples or on photos from the chosen folder.

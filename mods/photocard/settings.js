@@ -234,7 +234,8 @@ export class SettingsPage {
       .child(div().id("pc-folder-path").flex_1().min_w(0).text_size(12).text_color(folder ? t.foreground : t.dim).text_ellipsis_start()
         .tooltip(folder || "No folder chosen").child(folder || "None"))
       .child(button(t, "pc-folder", folder ? "Change…" : "Choose folder…", "folder", (_e, cx) => this.chooseFolder(cx)))
-      .when(Boolean(folder), (el) => el.child(button(t, "pc-folder-stop", "Stop", "x", () => saveSettings({ folder: "" }))));
+      .when(Boolean(folder), (el) => el.child(button(t, "pc-folder-unlink", "Unlink", "x", () => saveSettings({ folder: "" }))
+        .tooltip("Stop showing this folder's photos. Nothing in the folder is deleted.")));
   }
 
   thumb(t, photo) {

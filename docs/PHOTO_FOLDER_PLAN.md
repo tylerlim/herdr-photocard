@@ -7,7 +7,7 @@ Branch `feat/photo-folder`, target: the release after 0.2.0.
 People want the panel to show the photos they already keep somewhere, for example
 `~/Pictures/IU`, without adding them one by one.
 
-- **Settings › Photos › Folder:** **Choose folder…** picks a folder, **Stop** stops using it.
+- **Settings › Photos › Folder:** **Choose folder…** picks a folder, **Unlink** stops using it (nothing in the folder is deleted).
 - The panel shows that folder's photos, plus any photos added through the gallery.
 - Adding, removing or editing a photo in the folder shows up on the panel.
 - Photos from the folder have no **×** in settings: remove them in the folder.
