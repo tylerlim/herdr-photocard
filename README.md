@@ -87,15 +87,21 @@ The installer:
 The panel appears on the right. Run the installer again to update; your photos are
 kept.
 
-![Herdr right after installing: the Photocard panel on the right, with a photo and the Session goal card](after-install.jpg)
+![Herdr with the Photocard panel on the right: a photo, and the Session goal card following Claude Code's task list](after-install.jpg)
 
-*Right after installing. The terminal text on the left was replaced for privacy.*
+*The panel at work: the Session goal card follows Claude Code's task list. The terminal
+text on the left was replaced for privacy.*
 
 > **Herdr's built-in layouts.** The built-in layouts (Herdr, Terminals, Herdr 98) are
 > read-only, so a new panel can't dock into them (and palette commands like
 > `photocard.settings` won't work until a copy of the panel is shown). If one is showing
 > and Photocard isn't in any personal layout yet, the installer asks whether to switch you
 > to your own copy of it. Ctrl+Shift+L switches back.
+>
+> The copy still follows your theme: the Herdr layout takes its colors from your theme
+> setting, and a theme chosen in the theme picker applies to every layout. A copy of
+> Terminals or Herdr 98 keeps that layout's own look as it was when copied. Herdr never
+> updates a copy, so later changes Herdr makes to its built-in layouts don't reach it.
 >
 > To answer in advance — or when running non-interactively (such as through a coding
 > agent) — pass `-CopyLayout` or `-NoLayoutCopy` (Windows), or `--copy-layout` or
