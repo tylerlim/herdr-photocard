@@ -1,8 +1,10 @@
 # Changelog
 
-## 0.2.0 (unreleased)
+## 0.2.0 (2026-12-17)
 
 **Installers**
+- The README's install commands now pass `-CopyLayout` / `--copy-layout`, so one command
+  sets everything up, also when a coding agent runs it.
 - The built-in layout check and `-CopyLayout` / `--copy-layout` now run whenever Photocard
   isn't docked in any personal layout yet, not only on the very first copy. Re-running the
   installer after a non-interactive run or while Herdr wasn't running now warns clearly or
