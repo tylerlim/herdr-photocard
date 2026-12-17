@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+**Sub-agents on the Session goal card**
+- With Claude Code, the card lists the sub-agents Claude starts, after the task list:
+  ⚡ and how long it has run, then ✓ Done for 10 minutes. The two newest show, then
+  "+N more". It also shows in sessions without a task list.
+- The hook now also runs on `SubagentStart` and `SubagentStop`. An older install shows
+  as connected, and the installer adds the two new entries when it refreshes the hook.
+
 ## 0.2.0 (unreleased)
 
 **Installers**

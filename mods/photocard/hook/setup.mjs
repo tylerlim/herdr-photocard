@@ -10,7 +10,7 @@ import { chmod, copyFile, mkdir, readFile, realpath, rename, stat, unlink, write
 import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { HOOK_SCRIPT, hasGoalHooks, hookCommand, withGoalHooks, withoutGoalHooks } from "./claude-settings.mjs";
+import { HOOK_SCRIPT, hasAnyGoalHook, hookCommand, withGoalHooks, withoutGoalHooks } from "./claude-settings.mjs";
 
 const USAGE = "usage: node setup.mjs install|uninstall|status [--app-home <dir>]";
 const RENAME_TRIES = 10;
@@ -103,7 +103,7 @@ async function main() {
   if (!["install", "uninstall", "status"].includes(command)) fail(USAGE, 2);
   const { text, settings } = await load();
   if (command === "status") {
-    process.stdout.write(hasGoalHooks(settings) ? "connected\n" : "not connected\n");
+    process.stdout.write(hasAnyGoalHook(settings) ? "connected\n" : "not connected\n");
     return;
   }
   const next = update(settings);

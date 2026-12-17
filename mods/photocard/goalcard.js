@@ -1,5 +1,5 @@
-// The Session goal card under the photo: the agent you're looking at, its status, and its
-// task list when the Claude Code hook has written one. Row heights come from GOAL_ROWS so
+// The Session goal card under the photo: the agent you're looking at, its status, its task
+// list and its sub-agents when the Claude Code hook has written them. Row heights come from GOAL_ROWS so
 // the panel can reserve exactly this much room.
 
 import { div } from "gpui-kit";
@@ -13,8 +13,8 @@ const NO_TASKS_HOOKED = "Tasks show here when Claude makes a plan.";
 const NO_TASKS = (windows) => `To show Claude Code's tasks, run the installer with ${windows ? "-GoalHook" : "--goal-hook"}.`;
 
 /**
- * `m`: { agent, title, status, elapsed, summary, view: { rows, more }, cheer, hooked, windows } from the
- * panel; `width` and `height` in px.
+ * `m`: { agent, title, status, elapsed, summary, view: { rows, more }, subagents: { rows, more, running },
+ * cheer, hooked, windows } from the panel; `width` and `height` in px.
  */
 export function goalCard(t, m, width, height) {
   return v_flex().id("pc-goal").w(width).h(height).flex_none().px(SIDE).py(R.pad).gap(R.gap).overflow_hidden()
@@ -25,12 +25,35 @@ export function goalCard(t, m, width, height) {
 function rows(t, m, inner) {
   if (!m.agent) return [hint(t, NO_AGENT)];
   const top = [chip(t, m), div().h(R.title).flex_none().truncate().text_size(13.5).font_semibold().child(m.title)];
-  if (!m.summary.total) return [...top, hint(t, m.hooked ? NO_TASKS_HOOKED : NO_TASKS(m.windows))];
+  const helpers = subagents(t, m.subagents);
+  if (!m.summary.total) return [...top, ...(helpers.length ? helpers : [hint(t, m.hooked ? NO_TASKS_HOOKED : NO_TASKS(m.windows))])];
   const list = v_flex().gap(R.taskGap).flex_none().children(m.view.rows.map((task) => taskRow(t, task)));
-  const more = m.view.more > 0
-    ? [div().h(R.more).flex_none().pl(23).text_size(11).text_color(t.dim).child(`+${m.view.more} more`)]
-    : [];
-  return [...top, list, ...more, footer(t, m.summary, inner), ...(m.cheer ? [cheer(t, m.summary)] : [])];
+  return [...top, list, ...moreRow(t, m.view.more), footer(t, m.summary, inner), ...(m.cheer ? [cheer(t, m.summary)] : []), ...helpers];
+}
+
+function moreRow(t, more) {
+  return more > 0 ? [div().h(R.more).flex_none().pl(23).text_size(11).text_color(t.dim).child(`+${more} more`)] : [];
+}
+
+/** The sub-agents section, or nothing when no sub-agent is running or just finished. */
+function subagents(t, view) {
+  if (!view?.rows.length) return [];
+  const head = h_flex().h(R.subHead).flex_none().gap(6).items_center()
+    .child(div().flex_1().text_size(11).font_medium().text_color(t.muted).child("Sub-agents"))
+    .when(view.running > 0, (el) => el.child(div().text_size(10.5).text_color(t.accent).child(`${view.running} running`)));
+  const list = v_flex().gap(R.taskGap).flex_none().children(view.rows.map((row) => subagentRow(t, row)));
+  return [head, list, ...moreRow(t, view.more)];
+}
+
+function subagentRow(t, row) {
+  const box = h_flex().size(15).flex_none().items_center().justify_center().rounded(4);
+  const mark = row.running ? box.child(icon("zap", 14).text_color(t.accent))
+    : box.bg(withAlpha(t.accent, "8c")).child(icon("check", 11).text_color(t.accent_foreground));
+  const name = div().flex_1().min_w(0).truncate().text_size(12).child(row.name);
+  return h_flex().h(R.task).gap(8).items_center()
+    .child(mark)
+    .child(row.running ? name.font_medium() : name.text_color(t.dim))
+    .child(div().flex_none().text_size(10.5).text_color(row.running ? t.accent : t.dim).child(row.time));
 }
 
 function header(t) {

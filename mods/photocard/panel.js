@@ -7,7 +7,7 @@ import { goalCard } from "./goalcard.js";
 import * as goals from "./goals.js";
 import { cardSize, coverBox, intervalLabel, intervalMs, isRail, touchedPaths } from "./logic.js";
 import * as photos from "./photos.js";
-import { agentKind, elapsedLabel, goalCardHeight, pickAgent, pickGoal, sessionTitle, summarize, visibleTasks } from "./session.js";
+import { agentKind, elapsedLabel, goalCardHeight, pickAgent, pickGoal, sessionTitle, summarize, visibleSubagents, visibleTasks } from "./session.js";
 import { Slideshow } from "./slideshow.js";
 import {
   button, cardSettings, claimBlockId, foldPanel, framePaint, hidePanel, icon, iconButton, openSettings, rememberWidth,
@@ -30,6 +30,7 @@ const GOAL_MIN_PANEL = 560;   // shorter panels keep the room for the photo
 const GOAL_REFRESH = 30;      // seconds between "12m" label refreshes
 const GOAL_RETRY = 5;         // seconds between attempts to (re)start the goal watch
 const GOAL_ROWS_BY_HEIGHT = [[820, 4], [700, 3], [0, 2]]; // panel height -> task rows shown
+const SUBAGENT_ROWS_BY_HEIGHT = [[820, 2], [0, 1]]; // panel height -> sub-agent rows shown
 
 export class Panel {
   constructor(cx) {
@@ -345,11 +346,16 @@ export class Panel {
     const summary = summarize(tasks);
     const rows = GOAL_ROWS_BY_HEIGHT.find(([min]) => this.height >= min)[1];
     const view = visibleTasks(tasks, rows);
+    const helperRows = SUBAGENT_ROWS_BY_HEIGHT.find(([min]) => this.height >= min)[1];
+    const subagents = visibleSubagents(goal?.subagents ?? [], now, helperRows);
     const cheer = s.cheer && summary.total > 0;
     return {
       agent, title: sessionTitle(agent), status: agent.status, elapsed: elapsedLabel(agent.since, now),
-      summary, view, cheer, hooked: this.hooked, windows,
-      size: { agent: true, tasks: view.rows.length, more: view.more > 0, cheer },
+      summary, view, subagents, cheer, hooked: this.hooked, windows,
+      size: {
+        agent: true, tasks: view.rows.length, more: view.more > 0, cheer,
+        subagents: subagents.rows.length, subagentsMore: subagents.more > 0,
+      },
     };
   }
 
