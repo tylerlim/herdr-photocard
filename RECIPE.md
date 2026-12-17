@@ -73,9 +73,11 @@ image icon, "Drop photos here" and an **Add photos…** button.
     removes it until you run Photocard: show or hide panel (Ctrl+Shift+P)."
 - **PHOTOS section:**
   - The count, plus **Open folder** and **Add photos…** (primary) buttons.
+  - A **Your folder** row: the chosen folder (cut at the start, so its own name shows) or
+    "None", **Choose folder…** / **Change…**, and **Unlink** while one is chosen.
   - A hint line.
   - A wrapping grid of 92 × 124 thumbnails, each with a 22 px round × in the top
-    right. There's no × on the samples.
+    right. There's no × on the samples or on photos from the chosen folder.
 - **Footer:** "Changes save automatically." and a **Done** button.
 - **Choice rows:** segmented pills on `raised`, with the selected one drawn `solid` /
   `solid_foreground`.
@@ -201,7 +203,7 @@ id, whatever it is.
 - `slideshow.js` holds the slideshow state, with no Herdr imports and unit tests:
   - the current, waiting and leaving photo, and the direction
   - per-photo element ids, so only moving photos animate
-- `photos.js` handles files.
+- `photos.js` handles files, including the copies of the chosen photo folder.
 - `logic.js` holds pure, unit-tested helpers: image-size parsing (PNG, JPEG, GIF,
   WebP, BMP, SVG), natural sort, free file names, settings validation, the order, slide
   placements, card geometry, PowerShell literals, changed-path matching and the
@@ -253,6 +255,13 @@ mint bubbles, peach sunset).
   `settings().zoom` before using them as element lengths.
 - **`image()` loads only from the app folder.** Picked files are copied in.
   `fs.readFile` can't read outside the home folder, hence the copy fallback.
+- **The chosen folder is shown through copies** in `photocard/folder/`, apart from
+  `photocard/photos/`, so changing or stopping it never touches photos added in the
+  gallery. Only the live panel syncs (by name, plus the paths a watch reports), one sync
+  at a time. A `.source` file records which folder the copies came from: a new folder
+  copies everything again, since two folders can share names. A folder that can't be
+  read keeps its copies, and an empty one removes them. Listing a folder outside the
+  home folder uses PowerShell or `ls`, like the copy. See `docs/PHOTO_FOLDER_PLAN.md`.
 - **Adding photos under `mods/<name>/` would reload the mod.** Keep photos elsewhere.
 - **Built-in layouts are read-only.** A mod installed while one is shown doesn't dock, so
   its palette `<mod>.<command>` actions fail with `unknown command`. The installer checks

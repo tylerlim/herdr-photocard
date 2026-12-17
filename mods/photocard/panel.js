@@ -5,7 +5,7 @@ import { h_flex, v_flex } from "gpui-base";
 import { agents, checking, focused, nextCommand, notify, panes, settings as appSettings, watchFolder, window } from "herdr";
 import { goalCard } from "./goalcard.js";
 import * as goals from "./goals.js";
-import { cardSize, coverBox, intervalLabel, intervalMs, isRail, touchedPaths } from "./logic.js";
+import { cardSize, changedPhotoNames, coverBox, intervalLabel, intervalMs, isRail, touchedPaths } from "./logic.js";
 import * as photos from "./photos.js";
 import {
   agentKind, elapsedLabel, goalCardHeight, listLayout, pickAgent, pickGoal, sessionTitle, summarize, visibleSubagents, visibleTasks,
@@ -53,6 +53,12 @@ export class Panel {
     this.goalWatching = null;
     this.goalLoop = false;    // true from the moment a goal watch starts until it ends
     this.goalRetryAt = 0;
+    this.folder = null;       // the chosen folder the copies follow; null until the first sync
+    this.folderWatching = null;
+    this.folderLoop = false;  // true from the moment a folder sync starts until its watch ends
+    this.folderRetryAt = 0;
+    this.folderWarned = "";   // the folder last reported unreadable, so it's said once
+    this.folderFailed = new Set(); // copy failures already reported
     this.goalFold = { tasks: false, subagents: false }; // sections folded away from their heading
     this.goalOpen = { tasks: false, subagents: false }; // lists opened with "+N more"
     this.live = !checking();
@@ -72,6 +78,7 @@ export class Panel {
     this.closed = true;
     this.watching?.cancel();
     this.goalWatching?.cancel();
+    this.folderWatching?.cancel();
     this.settle?.cancel();
   }
 
@@ -140,6 +147,56 @@ export class Panel {
     });
   }
 
+  /**
+   * Keeps the copies of the folder chosen in settings in step: syncs, then waits for the folder
+   * to change. tick() starts it again for a new folder, or when the watch ends or is refused
+   * (every RETRY_SECONDS, which then works as a poll).
+   */
+  followFolder(cx) {
+    if (this.closed || this.folderLoop) return;
+    this.folderLoop = true; // set before the first await, so two ticks can't start two loops
+    const folder = cardSettings().folder;
+    this.folder = folder;
+    cx.spawn(async (cx) => {
+      try {
+        let changed = [];
+        for (;;) {
+          const watching = folder ? watchFolder(folder) : null;
+          watching?.catch(() => {}); // a refused watch is handled below, after the sync
+          this.folderWatching = watching;
+          await this.syncFolder(cx, folder, changed); // catches changes made while nothing was watching
+          if (!watching) return; // no folder: its copies are gone and there's nothing to watch
+          const paths = await watching;
+          if (this.closed || !paths.length || cardSettings().folder !== folder) return;
+          changed = changedPhotoNames(paths, folder);
+        }
+      } catch {
+        // Refused or unreadable: tick() syncs and tries again.
+      } finally {
+        this.folderWatching = null;
+        this.folderLoop = false;
+      }
+    });
+  }
+
+  async syncFolder(cx, folder, changed) {
+    const result = await photos.syncFolder(folder, changed);
+    if (result.unreadable && this.folderWarned !== folder) {
+      notify({
+        title: "Couldn't read your photo folder",
+        body: `${folder}\n${result.unreadable}\nIts photos stay on the panel until it can be read again.`,
+        level: "warning",
+      });
+    }
+    this.folderWarned = result.unreadable ? folder : "";
+    const fresh = result.failed.filter((f) => !this.folderFailed.has(f));
+    for (const f of fresh) this.folderFailed.add(f);
+    if (fresh.length) notify({ title: "Some photos weren't copied from your folder", body: fresh.join("\n"), level: "error" });
+    if (result.copied.length || result.removed.length) {
+      await this.reload(cx, result.copied.map((name) => `${photos.FOLDER_COPIES}/${name}`));
+    }
+  }
+
   async readGoals(cx) {
     const next = await goals.loadGoals();
     if (JSON.stringify(next) === JSON.stringify(this.goals)) return; // nothing to redraw
@@ -200,6 +257,13 @@ export class Panel {
     if (!this.goalLoop && this.seconds >= this.goalRetryAt && cardSettings().goal) {
       this.goalRetryAt = this.seconds + GOAL_RETRY;
       this.watchGoals(cx);
+    }
+    // A new folder in settings: stop watching the old one (its loop then ends), then follow it.
+    const folder = cardSettings().folder;
+    if (this.folderLoop && folder !== this.folder) this.folderWatching?.cancel();
+    if (!this.folderLoop && (folder !== this.folder || (folder && this.seconds >= this.folderRetryAt))) {
+      this.folderRetryAt = this.seconds + RETRY_SECONDS;
+      this.followFolder(cx);
     }
     if (this.seconds % GOAL_REFRESH === 0 && cardSettings().goal) cx.notify();
     // Remember the full width (at most once a second, not on every step of a drag) for unfolding.

@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+**Your own photo folder**
+- **Gear › Your folder › Choose folder…** shows the photos of a folder you choose, next to
+  the ones added in the gallery. Photos added, changed or deleted in that folder follow
+  on the panel. **Unlink** goes back to only the gallery's photos, and
+  deletes nothing in your folder.
+- Herdr shows images only from its own folder, so the panel keeps copies in
+  `photocard/folder/`. Photos from the folder have no **×** in settings: delete them in
+  the folder.
+
 **Sub-agents on the Session goal card**
 - With Claude Code, the card lists the sub-agents Claude starts, after the task list:
   ⚡ and how long it has run, then ✓ Done for 10 minutes. The two newest show, then
