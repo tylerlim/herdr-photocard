@@ -103,7 +103,21 @@ at 35% and radius 14.
    - "N/M tasks complete" with a star, and the percentage
    - an 8 px bar whose width animates
    - optional "Goal bonus: +N cheer points", 50 per finished task
-5. Without tasks: one hint line instead.
+5. With sub-agents (running, or finished in the last 10 minutes), after the tasks or
+   in place of the hint:
+   - "Sub-agents" in `muted`, and "N running" in `accent` on the right
+   - the newest two (one below an 820 px panel): ⚡ with the name in medium weight and
+     the time running in `accent`, or a check box at 55% with the name and "Done" in
+     `dim`. Names come from the agent type: "general-purpose" → "General purpose".
+   - "+N more" when some are cut
+6. Without tasks or sub-agents: one hint line instead.
+
+**Folding and opening.** The title (with tasks) and the "Sub-agents" heading end in a
+`dim` chevron: down when shown, right when folded. Clicking one folds that list away; a
+folded task list keeps its "N/M tasks complete" bar. "+N more" (with a chevron down) opens
+the whole list in a box up to 4 rows taller (sub-agents: up to 4 rows) that scrolls with a
+scrollbar, and turns into "Show less". `listLayout` in `session.js` works out the rows and
+the height to reserve. The panel keeps these choices until Herdr restarts.
 
 **Data.**
 - The agent comes from `agents()`: the focused one, else the agent in the focused pane,
@@ -115,6 +129,9 @@ at 35% and radius 14.
     `cwd`, with parents not matching
   - comes from the same kind of agent (`agentKind`)
 - The Claude Code hook writes those files (see `hook/`). The panel watches the folder.
+- A file's `subagents` come from `SubagentStart` / `SubagentStop`:
+  `{ id, type, status: "running" | "done", started, ended }`, the newest 30. A running
+  one older than 2 h is treated as lost.
 
 ## How it behaves
 

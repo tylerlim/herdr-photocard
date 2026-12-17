@@ -93,7 +93,7 @@ describe("withoutGoalHooks", () => {
 });
 
 describe("hasGoalHooks", () => {
-  test("true only with both hooks", () => {
+  test("true only with all of the hooks", () => {
     assert.equal(hasGoalHooks(theirs), false);
     assert.equal(hasGoalHooks(withGoalHooks(theirs, CMD)), true);
     const half = withGoalHooks(theirs, CMD);

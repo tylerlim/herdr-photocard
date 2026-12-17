@@ -6,8 +6,12 @@ export const GOAL_MAX_AGE_MS = 24 * 3600e3;
 export const DONE_KEEP_MS = 30 * 60e3; // a finished list stays this long, then a new session starts clean
 export const HOOK_SCRIPT = "photocard-goal.mjs";
 export const MAX_ROWS = 4;
+export const SUBAGENT_ROWS = 2;
+export const SUBAGENT_DONE_KEEP_MS = 10 * 60e3; // a finished sub-agent stays listed this long
+export const SUBAGENT_STALE_MS = 2 * 3600e3; // a sub-agent that never reported back is dropped after this
 const POINTS_PER_TASK = 50;
 const STATUSES = new Set(["pending", "in_progress", "completed"]);
+const SUBAGENT_STATUSES = new Set(["running", "done"]);
 const LABELS = { working: "Working", blocked: "Needs you", done: "Done", idle: "Idle" };
 // Herdr's program keys for agents that don't report an app name themselves.
 const PROGRAM_KINDS = { claude: "claude-code" };
@@ -16,7 +20,7 @@ const GENERIC_PROGRAMS = new Set(["agent", "program", "shell"]);
 const TITLE_MARKS = /^[\s⠀-⣿✳✶✻✽✢*·●○◐◓◑◒⏺•✓✔✗✘⚡]+/u;
 
 /** Row heights in px, shared with the view so the reserved height is exact. */
-export const GOAL_ROWS = Object.freeze({ pad: 12, gap: 8, header: 18, chip: 22, title: 18, hint: 34, task: 20, taskGap: 4, more: 16, footer: 30, cheer: 16 });
+export const GOAL_ROWS = Object.freeze({ pad: 12, gap: 8, header: 18, chip: 22, title: 18, hint: 34, task: 20, taskGap: 4, more: 16, footer: 30, cheer: 16, subHead: 16 });
 
 // ---------------------------------------------------------------- picking
 
@@ -64,8 +68,19 @@ export function parseGoal(text) {
     }));
   return {
     session: String(goal.session ?? ""), cwd: goal.cwd ?? null, root: goal.root ?? null,
-    app: goal.app ?? null, updated: Number(goal.updated) || 0, tasks,
+    app: goal.app ?? null, updated: Number(goal.updated) || 0, tasks, subagents: parseSubagents(goal.subagents),
   };
+}
+
+function parseSubagents(list) {
+  if (!Array.isArray(list)) return [];
+  const time = (value) => (Number.isFinite(value) ? value : null);
+  return list
+    .filter((a) => a && typeof a.id === "string" && a.id && SUBAGENT_STATUSES.has(a.status))
+    .map((a) => ({
+      id: a.id, type: typeof a.type === "string" ? a.type : null, status: a.status,
+      started: time(a.started), ended: time(a.ended),
+    }));
 }
 
 /**
@@ -111,8 +126,41 @@ export function visibleTasks(tasks, max = MAX_ROWS) {
   return { rows: tasks.slice(start, start + max), more: tasks.length - max };
 }
 
+/**
+ * The sub-agents worth showing: running ones (newest first), then ones that finished in the last
+ * SUBAGENT_DONE_KEEP_MS. Rows are ready to draw; `running` counts every running one.
+ */
+export function visibleSubagents(subagents, now, max = SUBAGENT_ROWS) {
+  const list = Array.isArray(subagents) ? subagents : [];
+  const running = list
+    .filter((a) => a.status === "running" && a.started !== null && now - a.started <= SUBAGENT_STALE_MS)
+    .sort((a, b) => b.started - a.started);
+  const done = list
+    .filter((a) => a.status === "done" && a.ended !== null && now - a.ended <= SUBAGENT_DONE_KEEP_MS)
+    .sort((a, b) => b.ended - a.ended);
+  const shown = [...running, ...done];
+  const rows = shown.slice(0, max).map((a) => ({
+    id: a.id, name: subagentName(a.type), running: a.status === "running",
+    time: a.status === "running" ? elapsedLabel(a.started, now) : "Done",
+  }));
+  return { rows, more: shown.length - rows.length, running: running.length };
+}
+
 export function cheerPoints(summary) {
   return summary.done * POINTS_PER_TASK;
+}
+
+/**
+ * A card list you can fold away or open with its "+N more" row. Shut, it's `shut` (a window of
+ * `all`); open, every row of `all` in a box at most `openMax` rows high that scrolls. `toggle`
+ * says whether the "+N more" / "Show less" row shows, and `slots` how many rows of height to
+ * reserve. Other fields of `shut` (like a running count) are kept.
+ */
+export function listLayout({ all, shut, open = false, folded = false, openMax = Infinity }) {
+  if (folded) return { ...shut, rows: [], more: 0, open: false, toggle: false, slots: 0, folded: true };
+  if (shut.more <= 0) return { ...shut, more: 0, open: false, toggle: false, slots: shut.rows.length, folded: false };
+  if (!open) return { ...shut, open: false, toggle: true, slots: shut.rows.length, folded: false };
+  return { ...shut, rows: all, more: 0, open: true, toggle: true, slots: Math.min(all.length, openMax), folded: false };
 }
 
 // ---------------------------------------------------------------- labels
@@ -140,6 +188,12 @@ export function elapsedLabel(since, now) {
   return hours < 24 ? `${hours}h` : `${Math.floor(hours / 24)}d`;
 }
 
+/** "general-purpose" → "General purpose"; a plugin's "plugin:file-analyzer" → "File analyzer". */
+export function subagentName(type) {
+  const name = typeof type === "string" ? type.split(":").pop().replace(/[-_]+/g, " ").trim() : "";
+  return name ? name[0].toUpperCase() + name.slice(1) : "Sub-agent";
+}
+
 /** Whether Claude Code's settings text runs Photocard's hook. */
 export function hookConnected(settingsText) {
   return typeof settingsText === "string" && settingsText.includes(HOOK_SCRIPT);
@@ -148,16 +202,29 @@ export function hookConnected(settingsText) {
 // ---------------------------------------------------------------- size
 
 /** The card's height for what it shows: rows plus gaps plus padding. */
-export function goalCardHeight({ agent, tasks = 0, more = false, cheer = false }) {
+export function goalCardHeight({
+  agent, tasks = 0, more = false, cheer = false, tasksFolded = false,
+  subagents = 0, subagentsMore = false, subagentsFolded = false,
+}) {
   const r = GOAL_ROWS;
+  const list = (n) => n * r.task + (n - 1) * r.taskGap;
   let rows;
   if (!agent) rows = [r.header, r.hint];
-  else if (!tasks) rows = [r.header, r.chip, r.title, r.hint];
   else {
-    rows = [r.header, r.chip, r.title, tasks * r.task + (tasks - 1) * r.taskGap];
-    if (more) rows.push(r.more);
-    rows.push(r.footer);
-    if (cheer) rows.push(r.cheer);
+    rows = [r.header, r.chip, r.title];
+    const hasTasks = tasks > 0 || tasksFolded, hasSubagents = subagents > 0 || subagentsFolded;
+    if (hasTasks) {
+      if (!tasksFolded) rows.push(list(tasks));
+      if (!tasksFolded && more) rows.push(r.more);
+      rows.push(r.footer);
+      if (cheer) rows.push(r.cheer);
+    }
+    if (hasSubagents) {
+      rows.push(r.subHead);
+      if (!subagentsFolded) rows.push(list(subagents));
+      if (!subagentsFolded && subagentsMore) rows.push(r.more);
+    }
+    if (!hasTasks && !hasSubagents) rows.push(r.hint);
   }
   return r.pad * 2 + rows.reduce((sum, h) => sum + h, 0) + r.gap * (rows.length - 1);
 }

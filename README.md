@@ -3,7 +3,8 @@
 A photo gallery panel for the [Herdr](https://herdr.dev) desktop app. It shows a framed
 "photocard" on the right side of your window and changes the photo on its own, with a
 slide or fade animation. Under the photo, a **Session goal card** follows the agent
-you're looking at: its live status, and for Claude Code its task list and progress.
+you're looking at: its live status, and for Claude Code its task list, progress and
+sub-agents.
 
 ![Photocard: the panel with its Session goal card, next to the settings page](preview.png)
 
@@ -11,7 +12,8 @@ you're looking at: its live status, and for Claude Code its task list and progre
 - **A slideshow:** every 5 s, 30 s, 1 min or 5 min, or off. Photos go in order or shuffled.
 - **A settings page:** the gear on the panel. Changes save as you make them.
 - **A Session goal card:** under the photo, the agent you're looking at and its live
-  status (every agent Herdr detects), plus its task list with progress for Claude Code.
+  status (every agent Herdr detects), plus its task list with progress and its
+  sub-agents for Claude Code.
   See [Session goal card](#session-goal-card).
 - **Fold it when you need the room:** the panel folds to a thin strip, like Herdr's sidebar, and one click brings it back.
 - **Follows your theme:** the frame, glow and text use your theme's colors.
@@ -169,7 +171,7 @@ agent, or else the agent whose status changed most recently.
 
 ### Which AI agents work
 
-| Agent | Title, status chip, time in state | Task checklist and progress |
+| Agent | Title, status chip, time in state | Task checklist, progress and sub-agents |
 |---|---|---|
 | **Claude Code** | ✅ | ✅ with the optional hook ([why](#why-the-task-list-needs-a-hook)) |
 | **Every other agent Herdr detects**: Codex, Gemini CLI, GitHub Copilot CLI, Cursor, OpenCode, Amp, pi, Qwen Code, Kimi, Kiro, Cline, Droid, Devin, Grok, Antigravity and more | ✅ | ❌ not yet. [They can add it](#adding-another-agent) |
@@ -189,9 +191,22 @@ agents.
 - the task list Claude makes for bigger jobs: done ✓, in progress ⚡, to do ☐
 - a "3/4 tasks complete" progress bar
 - the percentage on the chip
+- the sub-agents Claude starts, after the task list: ⚡ with how long it has run, then
+  ✓ *Done* for 10 minutes once it finishes. The two newest show, then "+N more".
+
+**Folding and opening the lists.** Click the session's title to fold the task list away
+(its progress bar stays), and click **Sub-agents** to fold that section. Click again to
+bring it back; the arrow on the right shows which way it is. Click **+N more** to open the
+whole list, which scrolls when it's long, and **Show less** to put it back.
 
 Claude writes a task list only for multi-step work, so many sessions show status only.
 That's normal.
+
+Sub-agents show by their type (*Explore*, *General purpose*, *Code reviewer*…), because
+that's what Claude Code tells hooks about them. A sub-agent can't make a task list of its
+own, so its work shows only as that one row. The list also shows in a session without
+tasks. A sub-agent that never reports back (for example when you interrupt it) drops off
+after 2 hours.
 
 > **Newer Claude models don't make task lists unless you turn them on.** Since Claude
 > Code 2.1.268, the task tools (`TaskCreate`, `TaskUpdate`, `TodoWrite`) are offered
@@ -213,12 +228,12 @@ That's normal.
 
 Herdr sees each agent's *screen*, not its *plan*. Claude Code keeps its task list
 inside the running session. It isn't in a file another program can read, so neither
-Herdr nor Photocard can see it.
+Herdr nor Photocard can see it. The same goes for the sub-agents it starts.
 
 Claude Code's supported way to share it is a **hook**: a small command that Claude Code
 runs after certain actions, handing it the details. Photocard's hook runs each time
-Claude creates or updates a task. It copies the list into a small file the panel
-watches, and that is all it does.
+Claude creates or updates a task, and when a sub-agent starts or stops. It copies the
+list into a small file the panel watches, and that is all it does.
 
 Without the hook, everything else works; the card simply shows status only.
 
@@ -232,14 +247,18 @@ node ~/.config/herdr-app/mods/photocard/hook/setup.mjs install    # or: uninstal
 ```
 
 That edits Claude Code's settings (`~/.claude/settings.json`, or
-`$CLAUDE_CONFIG_DIR/settings.json`). It adds two entries and changes nothing else in
+`$CLAUDE_CONFIG_DIR/settings.json`). It adds four entries and changes nothing else in
 the file:
 - a `PostToolUse` hook for `TaskCreate|TaskUpdate|TodoWrite`: Claude's task tools
+- `SubagentStart` and `SubagentStop` hooks, for the sub-agent list
 - a `SessionEnd` hook, which cleans up when the session ends
 
-Both run `node '…/mods/photocard/hook/photocard-goal.mjs'`. The previous file is kept as
-`settings.json.photocard-backup`. Your other hooks stay exactly as they were. Claude
-Code normally picks up the change without a restart.
+All four run `node '…/mods/photocard/hook/photocard-goal.mjs'`. If you added the hook
+with an older Photocard, which had only the first and last entries, running the
+installer again (or `setup.mjs install`) adds the two sub-agent entries.
+
+The previous file is kept as `settings.json.photocard-backup`. Your other hooks stay
+exactly as they were. Claude Code normally picks up the change without a restart.
 
 **What the hook does and doesn't do:**
 - It never prints anything and always exits 0, so it can't change what Claude does or
@@ -247,8 +266,8 @@ Code normally picks up the change without a restart.
 - It doesn't use the network.
 - It writes one small file per session to `~/.config/herdr-app/photocard/goals/` and
   deletes it when the session ends. Files left behind for a week are removed.
-- It runs only for Claude's task tools, not for every command, so it doesn't slow
-  Claude down.
+- It runs only for Claude's task tools and when a sub-agent starts or stops, not for
+  every command, so it doesn't slow Claude down.
 
 **How the card picks a file:**
 - The file must come from the folder the agent's pane is in (where Claude Code
@@ -374,6 +393,10 @@ layouts still need the `{"mod": "photocard"}` block removed by hand.
   normally picks up a new hook without a restart. If tasks still don't appear, restart
   the session. Tasks created before the hook was added appear once they change. The card
   matches by folder, so the agent's pane must be in the folder Claude Code was started in.
+- **The goal card shows no sub-agents.** The sub-agent entries came after the first
+  version of the hook. Run the installer again, or
+  `node ~/.config/herdr-app/mods/photocard/hook/setup.mjs install`, then start a new
+  sub-agent. Finished sub-agents leave the list after 10 minutes.
 - **Two Claude Code sessions in one folder** show the same list: whichever changed last.
   A resumed session (`--resume`) shows its list again at its next task change.
 - **The goal card is missing.** It's hidden when the panel is shorter than about 560 px,

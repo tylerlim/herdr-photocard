@@ -7,7 +7,9 @@ import { goalCard } from "./goalcard.js";
 import * as goals from "./goals.js";
 import { cardSize, changedPhotoNames, coverBox, intervalLabel, intervalMs, isRail, touchedPaths } from "./logic.js";
 import * as photos from "./photos.js";
-import { agentKind, elapsedLabel, goalCardHeight, pickAgent, pickGoal, sessionTitle, summarize, visibleTasks } from "./session.js";
+import {
+  agentKind, elapsedLabel, goalCardHeight, listLayout, pickAgent, pickGoal, sessionTitle, summarize, visibleSubagents, visibleTasks,
+} from "./session.js";
 import { Slideshow } from "./slideshow.js";
 import {
   button, cardSettings, claimBlockId, foldPanel, framePaint, hidePanel, icon, iconButton, openSettings, rememberWidth,
@@ -30,6 +32,9 @@ const GOAL_MIN_PANEL = 560;   // shorter panels keep the room for the photo
 const GOAL_REFRESH = 30;      // seconds between "12m" label refreshes
 const GOAL_RETRY = 5;         // seconds between attempts to (re)start the goal watch
 const GOAL_ROWS_BY_HEIGHT = [[820, 4], [700, 3], [0, 2]]; // panel height -> task rows shown
+const SUBAGENT_ROWS_BY_HEIGHT = [[820, 2], [0, 1]]; // panel height -> sub-agent rows shown
+const OPEN_EXTRA_ROWS = 4;    // an opened task list shows this many more rows, then scrolls
+const SUBAGENT_OPEN_ROWS = 4; // an opened sub-agent list shows up to this many, then scrolls
 
 export class Panel {
   constructor(cx) {
@@ -54,6 +59,8 @@ export class Panel {
     this.folderRetryAt = 0;
     this.folderWarned = "";   // the folder last reported unreadable, so it's said once
     this.folderFailed = new Set(); // copy failures already reported
+    this.goalFold = { tasks: false, subagents: false }; // sections folded away from their heading
+    this.goalOpen = { tasks: false, subagents: false }; // lists opened with "+N more"
     this.live = !checking();
     if (!this.live) {
       cx.spawn(async (cx) => this.reload(cx));
@@ -308,6 +315,12 @@ export class Panel {
     this.watchGoals(cx); // a no-op when off or already watching
   }
 
+  /** Folds or unfolds ("goalFold"), or opens or shuts ("goalOpen"), one of the goal card's lists. */
+  toggleGoalList(state, which, cx) {
+    this[state] = { ...this[state], [which]: !this[state][which] };
+    cx.notify();
+  }
+
   togglePause(cx) {
     this.paused = !this.paused;
     this.changedAt = Date.now();
@@ -408,12 +421,27 @@ export class Panel {
     const tasks = goal?.tasks ?? [];
     const summary = summarize(tasks);
     const rows = GOAL_ROWS_BY_HEIGHT.find(([min]) => this.height >= min)[1];
-    const view = visibleTasks(tasks, rows);
+    const view = listLayout({
+      all: tasks, shut: visibleTasks(tasks, rows), open: this.goalOpen.tasks,
+      folded: this.goalFold.tasks && summary.total > 0, openMax: rows + OPEN_EXTRA_ROWS,
+    });
+    const helperRows = SUBAGENT_ROWS_BY_HEIGHT.find(([min]) => this.height >= min)[1];
+    const helpers = goal?.subagents ?? [];
+    const shutHelpers = visibleSubagents(helpers, now, helperRows);
+    const subagents = listLayout({
+      all: visibleSubagents(helpers, now, Infinity).rows, shut: shutHelpers, open: this.goalOpen.subagents,
+      folded: this.goalFold.subagents && shutHelpers.rows.length > 0, openMax: SUBAGENT_OPEN_ROWS,
+    });
     const cheer = s.cheer && summary.total > 0;
     return {
       agent, title: sessionTitle(agent), status: agent.status, elapsed: elapsedLabel(agent.since, now),
-      summary, view, cheer, hooked: this.hooked, windows,
-      size: { agent: true, tasks: view.rows.length, more: view.more > 0, cheer },
+      summary, view, subagents, cheer, hooked: this.hooked, windows,
+      onFold: (which) => (_e, cx) => this.toggleGoalList("goalFold", which, cx),
+      onOpen: (which) => (_e, cx) => this.toggleGoalList("goalOpen", which, cx),
+      size: {
+        agent: true, tasks: view.slots, more: view.toggle, cheer, tasksFolded: view.folded,
+        subagents: subagents.slots, subagentsMore: subagents.toggle, subagentsFolded: subagents.folded,
+      },
     };
   }
 
