@@ -13,7 +13,9 @@ and the card's text.
 > - Herdr's built-in layouts (`main`, `terminals`, `win98`) are read-only, so a new mod
 >   can't dock into them. If `herdr-app status` reports one, ask the person before running
 >   `herdr-app do layout.clone '{"name":"<layout>"}'` (or running the installer with
->   `-CopyLayout` / `--copy-layout`).
+>   `-CopyLayout` / `--copy-layout`). Clone *before* copying `mods/photocard/`: Herdr
+>   docks a mod only the first time it sees its folder, so a layout cloned afterwards has
+>   no panel.
 > - The Session goal card's Claude Code hook is optional, and it edits
 >   `~/.claude/settings.json`. Ask the person first. If they agree, run
 >   `node ~/.config/herdr-app/mods/photocard/hook/setup.mjs install`.
@@ -236,10 +238,14 @@ mint bubbles, peach sunset).
   `fs.readFile` can't read outside the home folder, hence the copy fallback.
 - **Adding photos under `mods/<name>/` would reload the mod.** Keep photos elsewhere.
 - **Built-in layouts are read-only.** A mod installed while one is shown doesn't dock, so
-  its palette `<mod>.<command>` actions fail with `unknown command` until the layout is
-  duplicated. The installer checks whether Photocard is in any personal `layouts/*.json`
-  and offers to duplicate the layout (or honors `-CopyLayout` / `--copy-layout`) until it
-  is docked.
+  its palette `<mod>.<command>` actions fail with `unknown command`. The installer checks
+  whether Photocard is in any personal `layouts/*.json` and offers to duplicate the layout
+  (or honors `-CopyLayout` / `--copy-layout`) until it is docked.
+- **Herdr docks a mod only the first time it sees its folder** (it keeps the names in
+  `seen.json`). Duplicating the layout afterwards gives a copy without the panel. So when
+  the mod folder is already there (or `seen.json` names it), the installer adds the
+  `{"mod": "photocard"}` block to the end of the copy's outermost row itself, after the
+  mod is in place.
 - **A layout block whose mod is missing** can make Herdr fall back to the default
   layout. So `scripts/uninstall.*` removes the `photocard` block from the person's own
   `layouts/*.json` before deleting the mod:

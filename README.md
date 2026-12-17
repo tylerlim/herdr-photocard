@@ -52,9 +52,10 @@ from github.com/tylerlim/herdr-photocard"*. The app's own `AGENTS.md` tells agen
 to add shared mods.
 
 Installed this way, only the mod folder is copied, so the Session goal card shows live
-status but not Claude Code's task list (and if you're still on a built-in layout, let
-your agent duplicate it or run **Duplicate layout** from the palette so the panel can
-dock). To add the task list later, run
+status but not Claude Code's task list. On a built-in layout, the layout has to be
+duplicated *before* the folder is copied, because Herdr docks a mod only the first time it
+sees it. If the panel is missing, run the installer below with `-CopyLayout` /
+`--copy-layout`. To add the task list later, run
 `node ~/.config/herdr-app/mods/photocard/hook/setup.mjs install`, or ask your agent to.
 See [Turning the task list on](#turning-the-task-list-on).
 
@@ -75,7 +76,7 @@ sh herdr-photocard/scripts/install.sh --copy-layout
 The installer:
 - switches a read-only built-in layout to your own copy when `-CopyLayout` /
   `--copy-layout` is passed (or asks in an interactive terminal; personal layouts are left
-  untouched)
+  untouched), and puts the panel in that copy if Herdr has seen Photocard before
 - copies `mods/photocard` into `~/.config/herdr-app/mods/`
 - creates your photos folder
 - runs `herdr-app check`
@@ -95,10 +96,14 @@ kept.
 > To answer in advance — or when running non-interactively (such as through a coding
 > agent) — pass `-CopyLayout` or `-NoLayoutCopy` (Windows), or `--copy-layout` or
 > `--no-layout-copy` (macOS and Linux). Re-running with `-CopyLayout` / `--copy-layout`
-> also works after an earlier install that skipped copying the layout.
+> also works after an earlier install that skipped copying the layout. Herdr docks a mod
+> by itself only the first time it sees it, so the installer then adds the panel to the
+> new copy itself.
 >
-> If you installed by hand while on a built-in layout and see no panel, run **Duplicate
-> layout** from the palette (or run the installer with `-CopyLayout` / `--copy-layout`).
+> If you installed by hand while on a built-in layout and see no panel, run the installer
+> with `-CopyLayout` / `--copy-layout` while that layout is showing. **Duplicate layout**
+> alone isn't enough: the copy has no panel, and Herdr won't dock a mod it has already
+> seen.
 
 ## Use it
 
@@ -324,10 +329,12 @@ layouts still need the `{"mod": "photocard"}` block removed by hand.
 ## Troubleshooting
 
 - **No panel after installing, or `unknown command "photocard.settings"`.** Mod commands
-  only work while a copy of the panel is shown. If you are on a built-in layout, run the
-  installer again with `-CopyLayout` / `--copy-layout`, or run **Duplicate layout** from
-  the palette. If you are already on a personal layout, the panel may be hidden: run
-  **Photocard: show or hide panel**.
+  only work while a copy of the panel is shown. If you are on a built-in layout and one of
+  your own layouts has the panel, switch to it with Ctrl+Shift+L. If none has it, run the
+  installer again with `-CopyLayout` / `--copy-layout`. If you are on your own layout, the
+  panel may be hidden: run **Photocard: show or hide panel**. If that layout has no panel
+  at all, switch to the built-in Herdr layout and run the installer with `-CopyLayout` /
+  `--copy-layout`.
 - **Photos look cropped.** That is **Fill the card**. Choose **Whole photo** in settings to
   see the entire image.
 - **A photo doesn't appear.** Check that it is JPG, PNG, WebP, GIF, BMP or SVG, and run
