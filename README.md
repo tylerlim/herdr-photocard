@@ -114,7 +114,8 @@ kept.
 | To… | Do this |
 |---|---|
 | Add photos | Drop images on the panel or the settings page, or use **gear › Add photos…**, or copy files into `~/.config/herdr-app/photocard/photos/` |
-| Remove a photo | **Gear**, then the **×** on its thumbnail (only the gallery's copy is deleted) |
+| Show a folder of your own photos | **Gear › Your folder › Choose folder…**. Photos you add, change or delete there follow on the panel. **Stop** goes back to only the photos added in the gallery |
+| Remove a photo | **Gear**, then the **×** on its thumbnail (only the gallery's copy is deleted). A photo from your folder has no **×**: delete it in the folder |
 | Next / previous | Click the card or the arrows, or use the palette (Ctrl+Shift+P): *Photocard: next photo* |
 | Pause the slideshow | The pause button, or *Photocard: pause or play* |
 | Fold or unfold the panel | The fold button at the panel's top right (on the folded strip it unfolds), **gear › Panel › Fold**, or *Photocard: fold or unfold panel* |
@@ -128,6 +129,13 @@ Supported formats: JPG, PNG, WebP, GIF, BMP and SVG.
 
 Photos live in `~/.config/herdr-app/photocard/photos/`, outside the mod folder.
 Updating or removing the mod never touches them.
+
+**Your own folder.** Herdr shows images only from its own folder, so the panel keeps a
+copy of your folder's photos in `~/.config/herdr-app/photocard/folder/`. They take the
+same disk space again. Only the folder's own files count, not its subfolders. A photo
+edited while Herdr is closed keeps its old copy until you rename it or choose the folder
+again. If the folder can't be read (a drive that isn't plugged in), the panel keeps
+showing its copies.
 
 **Keyboard shortcuts (optional).** Add these to `~/.config/herdr-app/keys.json`:
 
@@ -284,7 +292,8 @@ A built-in hook for another agent is a welcome contribution: see
 
 Herdr asks shared mods to say this up front. Photocard:
 - **Doesn't use the network.**
-- **Reads** your photos folder and the files you pick or drop.
+- **Reads** your photos folder, the folder you choose in settings, and the files you
+  pick or drop. It watches the chosen folder for changes.
 - **Writes** only under `~/.config/herdr-app/photocard/`.
 - **Renames** its own block in the shown layout to `photocard` when Herdr gave it a
   random id. It uses the app's `layout.set`, which also saves your current panel sizes
@@ -292,8 +301,9 @@ Herdr asks shared mods to say this up front. Photocard:
   resizing it (`layout.resize`), which Herdr keeps like a drag. It remembers the
   panel's last full width in the mod's `localStorage` to unfold back to it.
 - **Runs** a file manager (`explorer`, `open` or `xdg-open`) for **Open folder**.
-- **Runs a copy** (PowerShell on Windows, `cp` elsewhere) when a picked file is outside
-  your home folder.
+- **Runs a copy** (PowerShell on Windows, `cp` elsewhere) when a picked file or the
+  chosen folder is outside your home folder, and lists such a folder the same way
+  (PowerShell or `ls`).
 - **Reads** Claude Code's settings file, to show whether the goal card's hook is connected. Only the installer and `hook/setup.mjs` change that file, and only after
   you say yes.
 - **The optional Claude Code hook** reads what Claude Code sends it on stdin. It writes

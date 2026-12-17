@@ -4,6 +4,7 @@ import { div, image } from "gpui-kit";
 import { h_flex, v_flex, InputState, Input } from "gpui-base";
 import { checking, closeOverlay, notify, props, watchFolder } from "herdr";
 import { readHookState } from "./goals.js";
+import { isInside } from "./logic.js";
 import * as photos from "./photos.js";
 import { button, cardSettings, foldPanel, hidePanel, icon, iconButton, saveSettings, withAlpha } from "./ui.js";
 
@@ -47,16 +48,19 @@ export class SettingsPage {
     cx.notify();
   }
 
-  /** Keeps the photo grid in step with the folder while the page is open. */
+  /** Keeps the photo grid in step with both photo folders while the page is open. */
   async watch(cx) {
     await photos.ensureFolder().catch(() => {});
     try {
+      let changed = null;
       for (;;) {
-        const watching = watchFolder(photos.photoDir());
+        const watching = watchFolder(photos.galleryDir());
         watching.catch(() => {}); // a refused watch is handled below, after the reload
         this.watching = watching;
-        await this.reload(cx); // catches changes made while nothing was watching
-        const changed = await watching;
+        // The goal files live here too; only photo changes matter. The first pass catches
+        // changes made while nothing was watching.
+        if (!changed || changed.some((path) => !/[\\/]goals([\\/]|$)/.test(path))) await this.reload(cx);
+        changed = await watching;
         if (this.closed || !changed.length) return; // closed, or the app reclaimed an idle watch
       }
     } catch {
@@ -89,7 +93,20 @@ export class SettingsPage {
   }
 
   remove(photo, cx) {
+    if (photo.sample || photo.linked) return; // a folder's photo is removed in that folder
     this.task(cx, () => photos.removePhoto(photo.name));
+  }
+
+  chooseFolder(cx) {
+    this.task(cx, async () => {
+      const folder = await photos.pickSourceFolder();
+      if (!folder) return;
+      if (isInside(folder, photos.galleryDir())) {
+        notify({ title: "Choose another folder", body: "That's Photocard's own folder. Choose the folder where you keep your photos.", level: "warning" });
+        return;
+      }
+      saveSettings({ folder });
+    });
   }
 
   openFolder() {
@@ -137,7 +154,7 @@ export class SettingsPage {
               .child("Fold leaves a thin strip with a button to bring the panel back. Hide removes it until you run Photocard: show or hide panel (Ctrl+Shift+P)."))),
         ]))
         .child(this.goalSection(t, s))
-        .child(this.photoSection(t)))
+        .child(this.photoSection(t, s)))
       .child(this.footer(t));
   }
 
@@ -194,26 +211,37 @@ export class SettingsPage {
     ]);
   }
 
-  photoSection(t) {
+  photoSection(t, s) {
     const own = this.gallery.filter((p) => !p.sample);
     const shown = own.length ? own : this.gallery;
-    const hint = own.length
-      ? "Drop images here or on the panel. Removing a photo deletes only the gallery's copy."
-      : "Showing sample art. Add photos, drop images here, or copy them into the folder.";
+    const hint = s.folder
+      ? "Photos in your folder show here and follow it, so remove them there. Drop images to add more; × removes only those."
+      : own.length
+        ? "Drop images here or on the panel. Removing a photo deletes only the gallery's copy."
+        : "Showing sample art. Add photos, drop images here, copy them into the folder, or choose a folder of your own.";
     return v_flex().gap(10)
       .child(h_flex().gap(8).items_center()
         .child(div().flex_1().text_size(11).font_medium().text_color(t.dim).child(own.length ? `PHOTOS · ${own.length}` : "PHOTOS"))
         .child(button(t, "pc-open", "Open folder", "folder", () => this.openFolder()))
         .child(button(t, "pc-add", this.busy ? "Adding…" : "Add photos…", "plus", (_e, cx) => this.pick(cx), true)))
+      .child(this.row(t, "Your folder", this.folderControl(t, s.folder)))
       .child(div().text_size(11.5).text_color(t.dim).child(hint))
       .child(h_flex().flex_wrap().gap(10).children(shown.map((p) => this.thumb(t, p))));
   }
 
+  folderControl(t, folder) {
+    return h_flex().flex_1().min_w(0).gap(8).items_center()
+      .child(div().id("pc-folder-path").flex_1().min_w(0).text_size(12).text_color(folder ? t.foreground : t.dim).text_ellipsis_start()
+        .tooltip(folder || "No folder chosen").child(folder || "None"))
+      .child(button(t, "pc-folder", folder ? "Change…" : "Choose folder…", "folder", (_e, cx) => this.chooseFolder(cx)))
+      .when(Boolean(folder), (el) => el.child(button(t, "pc-folder-stop", "Stop", "x", () => saveSettings({ folder: "" }))));
+  }
+
   thumb(t, photo) {
     return div().id(`pc-thumb-${photo.path}`).relative().w(THUMB_W).h(THUMB_H).flex_none().rounded(8).overflow_hidden()
-      .bg(t.background).border_1().border_color(t.border).tooltip(photo.name)
+      .bg(t.background).border_1().border_color(t.border).tooltip(photo.linked ? `${photo.name} · from your folder` : photo.name)
       .child(image(photo.path).w(THUMB_W - 2).h(THUMB_H - 2))
-      .when(!photo.sample, (el) => el.child(h_flex().id(`pc-remove-${photo.path}`).absolute().top(4).right(4).size(22)
+      .when(!photo.sample && !photo.linked, (el) => el.child(h_flex().id(`pc-remove-${photo.path}`).absolute().top(4).right(4).size(22)
         .items_center().justify_center().rounded(11).bg(withAlpha(t.popover, "d9")).text_color(t.foreground)
         .cursor_pointer().hover((st) => st.bg(t.blocked).text_color(t.background)).tooltip("Remove from gallery")
         .on_click((_e, cx) => this.remove(photo, cx)).child(icon("x", 12))));

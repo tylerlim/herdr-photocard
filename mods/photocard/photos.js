@@ -1,19 +1,34 @@
 // The photo files. Your photos live in ~/.config/herdr-app/photocard/photos/, outside the
 // mod folder, so updating the mod never touches them and adding one doesn't reload the mod.
-// image() loads only from the app folder, so added photos are copied in.
+// image() loads only from the app folder, so added photos are copied in, and so are the
+// photos of the folder chosen in settings (into photocard/folder/, kept in step with it).
 
 import * as fs from "fs/promises";
-import { appHome, exec, notify, pickFiles, window } from "herdr";
-import { baseName, freeName, imageSize, isPhoto, psLiteral, sortPhotos } from "./logic.js";
+import { appHome, exec, notify, pickFiles, pickFolder, window } from "herdr";
+import { baseName, freeName, imageSize, isPhoto, joinPath, planFolderSync, psLiteral, sortPhotos } from "./logic.js";
 
 export const PHOTO_FOLDER = "photocard/photos";
+export const FOLDER_COPIES = "photocard/folder";
+const GALLERY_ROOT = "photocard";
 const SAMPLE_FOLDER = "mods/photocard/samples";
+const SOURCE_MARKER = ".source"; // in FOLDER_COPIES: the folder the copies came from
 
 // Adds run one after another, so two drops at once can't pick the same free name.
 let adding = Promise.resolve();
+// Syncs run one after another, so a watch and a setting change can't copy over each other.
+let syncing = Promise.resolve();
 
 export function photoDir() {
   return `${appHome()}/${PHOTO_FOLDER}`;
+}
+
+/** Holds both photo folders (and the goal files): the settings page watches it. */
+export function galleryDir() {
+  return `${appHome()}/${GALLERY_ROOT}`;
+}
+
+function copiesDir() {
+  return `${appHome()}/${FOLDER_COPIES}`;
 }
 
 export function onWindows() {
@@ -28,11 +43,19 @@ async function names(folder) {
   }
 }
 
-/** Your photos, or the sample art while you have none: [{ name, path, sample }]. */
+async function photosIn(folder, kind) {
+  return (await names(folder)).map((name) => ({
+    name, path: `${folder}/${name}`, sample: kind === "sample", linked: kind === "linked",
+  }));
+}
+
+/**
+ * The chosen folder's photos (`linked`), then the ones added here, or the sample art while
+ * there are none: [{ name, path, sample, linked }].
+ */
 export async function listGallery() {
-  const own = await names(PHOTO_FOLDER);
-  if (own.length) return own.map((name) => ({ name, path: `${PHOTO_FOLDER}/${name}`, sample: false }));
-  return (await names(SAMPLE_FOLDER)).map((name) => ({ name, path: `${SAMPLE_FOLDER}/${name}`, sample: true }));
+  const own = [...(await photosIn(FOLDER_COPIES, "linked")), ...(await photosIn(PHOTO_FOLDER, "added"))];
+  return own.length ? own : photosIn(SAMPLE_FOLDER, "sample");
 }
 
 export async function ensureFolder() {
@@ -121,6 +144,85 @@ export function reportAdded({ added, skipped, failed }) {
 export async function removePhoto(name) {
   if (!isPhoto(name) || baseName(name) !== name) throw new Error(`Not a gallery photo: ${name}`);
   await fs.unlink(`${photoDir()}/${name}`);
+}
+
+// ------------------------------------------------------------ the chosen folder
+
+/** The system folder picker. Null when cancelled. */
+export async function pickSourceFolder() {
+  try {
+    return await pickFolder({ prompt: "Use folder" });
+  } catch (error) {
+    notify({ title: "Couldn't open the folder picker", body: String(error?.message ?? error), level: "error" });
+    return null;
+  }
+}
+
+/** Names of the files directly in `folder`. Throws when it can't be read. */
+async function listFolder(folder) {
+  try {
+    return await fs.readdir(folder);
+  } catch (error) {
+    // fs reads only inside the home folder; the system lists other drives.
+    const script = "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; " +
+      `[System.IO.Directory]::GetFiles(${psLiteral(folder.replace(/\//g, "\\"))}) | ForEach-Object { [System.IO.Path]::GetFileName($_) }`;
+    const result = onWindows()
+      ? await exec("powershell", ["-NoProfile", "-NonInteractive", "-Command", script])
+      : await exec("ls", ["-1A", "--", folder]);
+    if (result.code !== 0) throw new Error((result.stderr || result.stdout || String(error)).trim());
+    return result.stdout.split(/\r?\n/).filter(Boolean);
+  }
+}
+
+/**
+ * Brings the copies in line with `folder` ("" removes them all). `changed` names photos to copy
+ * again. Returns what was copied, removed or failed, and `unreadable` when the folder can't be
+ * read (its copies then stay).
+ */
+export function syncFolder(folder, changed = []) {
+  const run = syncing.then(() => syncNow(folder, changed));
+  syncing = run.catch(() => {});
+  return run;
+}
+
+async function syncNow(folder, changed) {
+  const dir = copiesDir();
+  if (!(await fs.exists(dir))) {
+    if (!folder) return { copied: [], removed: [], failed: [], unreadable: null }; // never used one
+    await fs.mkdir(dir, { recursive: true });
+  }
+  let source = [], unreadable = null;
+  if (folder) {
+    try {
+      source = await listFolder(folder);
+    } catch (error) {
+      source = null;
+      unreadable = String(error?.message ?? error);
+    }
+  }
+  // Copies from another folder can share names with this one's photos: copy every photo again.
+  const marker = `${dir}/${SOURCE_MARKER}`;
+  const from = await fs.readFile(marker, "utf8").catch(() => "");
+  const plan = planFolderSync(source, await fs.readdir(dir), from === folder ? changed : source ?? []);
+  const copied = [], removed = [], failed = [];
+  for (const name of plan.copy) {
+    try {
+      await copyInto(joinPath(folder, name), `${dir}/${name}`);
+      copied.push(name);
+    } catch (error) {
+      failed.push(`${name}: ${error?.message ?? error}`);
+    }
+  }
+  for (const name of plan.remove) {
+    try {
+      await fs.unlink(`${dir}/${name}`);
+      removed.push(name);
+    } catch (error) {
+      failed.push(`${name}: ${error?.message ?? error}`);
+    }
+  }
+  if (!unreadable && from !== folder) await fs.writeFile(marker, folder);
+  return { copied, removed, failed, unreadable };
 }
 
 export async function openFolder() {
