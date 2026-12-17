@@ -19,6 +19,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   subtitle: "Official Photocard",
   goal: true,   // the Session goal card under the photo
   cheer: false, // its "cheer points" line
+  folder: "",   // a folder whose photos the panel also shows; empty: none
 });
 
 // ---------------------------------------------------------------- file names
@@ -52,6 +53,59 @@ export function sortPhotos(names) {
     .sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" }));
 }
 
+// ---------------------------------------------------------------- photo folder
+
+const PATH_LIMIT = 1024;
+const ABSOLUTE_PATH = /^(\/|[A-Za-z]:[\\/]|\\\\[^\\/])/;
+
+/** An absolute folder path without trailing separators (a drive or root keeps its own), or "". */
+export function cleanFolder(value) {
+  if (typeof value !== "string") return "";
+  const path = value.trim();
+  if (!path || path.length > PATH_LIMIT || /[\x00-\x1f]/.test(path) || !ABSOLUTE_PATH.test(path)) return "";
+  const trimmed = path.replace(/[\\/]+$/, "");
+  if (/^[A-Za-z]:$/.test(trimmed)) return trimmed + path[2];
+  return trimmed || "/";
+}
+
+/** Whether `folder` is `root` or inside it, whatever the separators or case. */
+export function isInside(folder, root) {
+  const norm = (p) => String(p).replace(/\\/g, "/").replace(/\/+$/, "").toLowerCase();
+  const f = norm(folder), r = norm(root);
+  return f === r || f.startsWith(`${r}/`);
+}
+
+/** `folder` and `name` with one separator between them. */
+export function joinPath(folder, name) {
+  return /[\\/]$/.test(folder) ? folder + name : `${folder}/${name}`;
+}
+
+/**
+ * What to copy from the chosen folder and which copies to remove, by name. `source` is null
+ * when the folder can't be read: then every copy stays. `changed` names photos a watch saw change.
+ */
+export function planFolderSync(source, copies, changed = []) {
+  if (!Array.isArray(source)) return { copy: [], remove: [] };
+  const have = new Set(source.filter(isPhoto));
+  const copied = new Set(copies.filter(isPhoto));
+  const touched = new Set(changed);
+  return {
+    copy: sortPhotos([...have].filter((name) => !copied.has(name) || touched.has(name))),
+    remove: sortPhotos([...copied].filter((name) => !have.has(name))),
+  };
+}
+
+/** The photos directly in `folder` among a watch's changed paths. The folder itself names none. */
+export function changedPhotoNames(changed, folder) {
+  const norm = (p) => p.replace(/\/+$/, "").toLowerCase();
+  const root = norm(String(folder).replace(/\\/g, "/"));
+  const names = changed.map((c) => String(c).replace(/\\/g, "/")).filter((path) => {
+    const cut = path.lastIndexOf("/");
+    return cut >= 0 && norm(path.slice(0, cut)) === root && isPhoto(path.slice(cut + 1));
+  });
+  return [...new Set(names.map(baseName))];
+}
+
 /** `name`, or `stem (n).ext` when taken (case-insensitive). Records the result in `taken`. */
 export function freeName(name, taken) {
   const dot = name.lastIndexOf(".");
@@ -82,6 +136,7 @@ export function normalizeSettings(saved) {
     subtitle: cleanText(s.subtitle, d.subtitle),
     goal: typeof s.goal === "boolean" ? s.goal : d.goal,
     cheer: typeof s.cheer === "boolean" ? s.cheer : d.cheer,
+    folder: cleanFolder(s.folder),
   };
 }
 
