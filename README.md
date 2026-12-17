@@ -87,9 +87,10 @@ The installer:
 The panel appears on the right. Run the installer again to update; your photos are
 kept.
 
-![Herdr right after installing: the Photocard panel on the right, with a photo and the Session goal card](after-install.jpg)
+![Herdr with the Photocard panel on the right: a photo, and the Session goal card following Claude Code's task list](after-install.jpg)
 
-*Right after installing. The terminal text on the left was replaced for privacy.*
+*The panel at work: the Session goal card follows Claude Code's task list. The terminal
+text on the left was replaced for privacy.*
 
 > **Herdr's built-in layouts.** The built-in layouts (Herdr, Terminals, Herdr 98) are
 > read-only, so a new panel can't dock into them (and palette commands like
