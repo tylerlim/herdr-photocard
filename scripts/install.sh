@@ -61,21 +61,99 @@ has_node() {
     node -e "process.exit(+process.versions.node.split('.')[0] >= 18 ? 0 : 1)" >/dev/null 2>&1
 }
 
+has_docked_layout() {
+  for file in "$app_home"/layouts/*.json; do
+    [ -f "$file" ] || continue
+    name=$(basename "$file" .json)
+    case "$name" in main|terminals|win98) continue ;; esac
+    if grep -Eq '"mod"[[:space:]]*:[[:space:]]*"photocard"' "$file" 2>/dev/null; then
+      return 0
+    fi
+  done
+  return 1
+}
+
+# The layout Herdr is showing, or nothing when it isn't running.
+shown_layout() {
+  herdr-app status 2>/dev/null | sed -n 's/^ *"layout": *"\([^"]*\)".*/\1/p' | head -n 1
+}
+
+# Herdr docks a mod by itself only the first time it sees its folder, and keeps the names it has
+# seen in seen.json. Called while Herdr runs, so a folder already on disk has been seen.
+seen_by_herdr() {
+  if [ -e "$target" ] || [ -L "$target" ]; then return 0; fi
+  grep -q '"photocard"' "$app_home/seen.json" 2>/dev/null
+}
+
+# Adds the panel at the end of the layout's outermost row, where Herdr docks a new mod placed on
+# the right. Says why on stderr when it can't.
+add_panel_block() {
+  file="$app_home/layouts/$1.json"
+  if [ ! -f "$file" ]; then echo "Couldn't add the panel to your '$1' layout: $file wasn't found." >&2; return 1; fi
+  grep -Eq '"mod"[[:space:]]*:[[:space:]]*"photocard"' "$file" && return 0
+  # Run each candidate: on Windows, python3 can be a store shortcut that only prints a hint.
+  python=""
+  for candidate in python3 python; do
+    if "$candidate" -c "import json" >/dev/null 2>&1; then python=$candidate; break; fi
+  done
+  if [ -z "$python" ]; then echo "Couldn't add the panel to your '$1' layout: that needs Python." >&2; return 1; fi
+  "$python" - "$file" "$file.photocard-tmp" "$source_dir/mod.json" "$1" <<'EOF' || return 1
+import json, sys
+
+path, temp, mod_json, name = sys.argv[1:5]
+
+def fail(why):
+    sys.exit("Couldn't add the panel to your '%s' layout: %s." % (name, why))
+
+def nodes(root):
+    """Every node of the tree, outermost first."""
+    level = [root] if isinstance(root, dict) else []
+    while level:
+        yield from level
+        level = [c for n in level if isinstance(n.get("children"), list) for c in n["children"] if isinstance(c, dict)]
+
+try:
+    with open(path, encoding="utf-8-sig") as f:
+        layout = json.load(f)
+except ValueError:
+    fail("it couldn't be read as JSON")
+with open(mod_json, encoding="utf-8-sig") as f:
+    size = json.load(f)["size"]
+
+if any(n.get("id") == "photocard" for n in nodes(layout)):
+    fail("another part of it already has the id 'photocard'")
+row = next((n for n in nodes(layout) if n.get("type") == "row" and isinstance(n.get("children"), list)), None)
+if row is None:
+    fail("it has no row to put the panel in")
+row["children"].append({"id": "photocard", "type": "block", "content": {"mod": "photocard"}, "size": {"px": size}})
+with open(temp, "w", encoding="utf-8") as f:
+    f.write(json.dumps(layout, indent=2, ensure_ascii=False) + "\n")
+EOF
+  mv -f "$file.photocard-tmp" "$file"
+}
+
 # A new mod docks itself into the shown layout, but Herdr's own layouts are read-only.
-if [ ! -e "$target" ] && command -v herdr-app >/dev/null 2>&1; then
-  layout=$(herdr-app status 2>/dev/null | sed -n 's/^ *"layout": *"\([^"]*\)".*/\1/p' | head -n 1)
+# Check whenever Photocard isn't in any personal layout yet, not only on the first copy: a
+# non-interactive first run or a closed app leaves the mod on disk without docking it. Once it
+# is docked somewhere, --copy-layout changes nothing: another copy wouldn't have the panel.
+add_panel_to_copy=no
+if command -v herdr-app >/dev/null 2>&1 && ! has_docked_layout; then
+  layout=$(shown_layout)
   case "$layout" in
     "") echo "Herdr isn't running. Start it before installing so the panel can dock on the right." >&2 ;;
     main|terminals|win98)
       if confirm_layout_copy "$layout"; then
+        seen=no
+        if seen_by_herdr; then seen=yes; fi
         if herdr-app do layout.clone "{\"name\":\"$layout\"}" >/dev/null; then
           echo "Switched to your own copy of the '$layout' layout (Ctrl+Shift+L switches layouts)."
           sleep 1
+          add_panel_to_copy=$seen
         else
           echo "Couldn't copy the '$layout' layout." >&2
         fi
       else
-        echo "The panel can't dock into the built-in '$layout' layout. To show it: run 'Duplicate layout' from the palette, delete $target, then run this installer again." >&2
+        echo "The panel can't dock into the built-in '$layout' layout, so it won't appear (and its palette commands won't work) until you switch to a personal layout. Run again with --copy-layout, or run 'Duplicate layout' from the palette." >&2
       fi ;;
   esac
 fi
@@ -91,6 +169,24 @@ rm -rf "$previous"
 
 mkdir -p "$app_home/photocard/photos"
 echo "Installed Photocard to $target"
+
+# Herdr has seen Photocard already, so it won't dock it into the new copy: add the block here,
+# now that the mod is in place (a layout naming a missing mod can make Herdr fall back).
+if [ "$add_panel_to_copy" = yes ]; then
+  copy=$(shown_layout)
+  case "$copy" in
+    ""|main|terminals|win98)
+      copy="$layout-copy"
+      echo "Couldn't add the panel to your '$copy' layout: Herdr isn't showing it." >&2
+      added=no ;;
+    *) if add_panel_block "$copy"; then added=yes; else added=no; fi ;;
+  esac
+  if [ "$added" = yes ]; then
+    echo "Added the panel to your '$copy' layout."
+  else
+    echo "Herdr docks a mod by itself only the first time it sees it, so add {\"id\": \"photocard\", \"type\": \"block\", \"content\": {\"mod\": \"photocard\"}} to the \"children\" of a row in $app_home/layouts/$copy.json, or switch to the built-in Herdr layout with Ctrl+Shift+L and run this again with --copy-layout." >&2
+  fi
+fi
 
 if command -v herdr-app >/dev/null 2>&1; then
   herdr-app check "$target"

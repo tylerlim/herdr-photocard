@@ -25,11 +25,13 @@ Requires the Herdr desktop app (`herdr-app`) 0.1.21 or newer.
 1. **Install.** Start Herdr, then run the installer for your system (see [Install](#install)):
    ```powershell
    git clone https://github.com/tylerlim/herdr-photocard
-   powershell -ExecutionPolicy Bypass -File herdr-photocard\scripts\install.ps1
+   powershell -ExecutionPolicy Bypass -File herdr-photocard\scripts\install.ps1 -CopyLayout
    ```
-   If it asks to switch you to your own copy of the layout, answer **Y**. The built-in
-   layouts can't take new panels. If it asks to add a hook so the goal card can show
-   Claude Code's task list, answer **y** or **N**: the card works either way.
+   `-CopyLayout` switches Herdr from a read-only built-in layout to your own copy so the
+   panel can dock in one step — including when run through a coding agent (`Ctrl+Shift+L`
+   switches back, and personal layouts are left untouched). Add `-GoalHook` to also
+   connect Claude Code's task list in the same command, or omit `-CopyLayout` to be asked
+   first.
 2. **See it.** The panel appears on the right with sample art.
 3. **Add your photos.** Drag images onto the panel, or click the **gear**, then
    **Add photos…**. The sample art goes away once you have photos.
@@ -50,25 +52,31 @@ from github.com/tylerlim/herdr-photocard"*. The app's own `AGENTS.md` tells agen
 to add shared mods.
 
 Installed this way, only the mod folder is copied, so the Session goal card shows live
-status but not Claude Code's task list. To add the list later, run
+status but not Claude Code's task list. On a built-in layout, the layout has to be
+duplicated *before* the folder is copied, because Herdr docks a mod only the first time it
+sees it. If the panel is missing, run the installer below with `-CopyLayout` /
+`--copy-layout`. To add the task list later, run
 `node ~/.config/herdr-app/mods/photocard/hook/setup.mjs install`, or ask your agent to.
 See [Turning the task list on](#turning-the-task-list-on).
 
 **Or run the installer.** Keep Herdr running while you do this:
 
 ```powershell
-# Windows
+# Windows (add -GoalHook to also connect Claude Code's task list)
 git clone https://github.com/tylerlim/herdr-photocard
-powershell -ExecutionPolicy Bypass -File herdr-photocard\scripts\install.ps1
+powershell -ExecutionPolicy Bypass -File herdr-photocard\scripts\install.ps1 -CopyLayout
 ```
 
 ```sh
-# macOS / Linux
+# macOS / Linux (add --goal-hook to also connect Claude Code's task list)
 git clone https://github.com/tylerlim/herdr-photocard
-sh herdr-photocard/scripts/install.sh
+sh herdr-photocard/scripts/install.sh --copy-layout
 ```
 
 The installer:
+- switches a read-only built-in layout to your own copy when `-CopyLayout` /
+  `--copy-layout` is passed (or asks in an interactive terminal; personal layouts are left
+  untouched), and puts the panel in that copy if Herdr has seen Photocard before
 - copies `mods/photocard` into `~/.config/herdr-app/mods/`
 - creates your photos folder
 - runs `herdr-app check`
@@ -79,17 +87,27 @@ The installer:
 The panel appears on the right. Run the installer again to update; your photos are
 kept.
 
+![Herdr right after installing: the Photocard panel on the right, with a photo and the Session goal card](after-install.jpg)
+
+*Right after installing. The terminal text on the left was replaced for privacy.*
+
 > **Herdr's built-in layouts.** The built-in layouts (Herdr, Terminals, Herdr 98) are
-> read-only, so a new panel can't dock into them. If one is showing, the installer
-> asks whether to switch you to your own copy of it. Ctrl+Shift+L switches back.
+> read-only, so a new panel can't dock into them (and palette commands like
+> `photocard.settings` won't work until a copy of the panel is shown). If one is showing
+> and Photocard isn't in any personal layout yet, the installer asks whether to switch you
+> to your own copy of it. Ctrl+Shift+L switches back.
 >
-> To answer in advance, pass `-CopyLayout` or `-NoLayoutCopy` (Windows), or
-> `--copy-layout` or `--no-layout-copy` (macOS and Linux).
+> To answer in advance — or when running non-interactively (such as through a coding
+> agent) — pass `-CopyLayout` or `-NoLayoutCopy` (Windows), or `--copy-layout` or
+> `--no-layout-copy` (macOS and Linux). Re-running with `-CopyLayout` / `--copy-layout`
+> also works after an earlier install that skipped copying the layout. Herdr docks a mod
+> by itself only the first time it sees it, so the installer then adds the panel to the
+> new copy itself.
 >
-> If you installed by hand and see no panel:
-> 1. Run **Duplicate layout** from the palette.
-> 2. Delete `~/.config/herdr-app/mods/photocard`.
-> 3. Install again.
+> If you installed by hand while on a built-in layout and see no panel, run the installer
+> with `-CopyLayout` / `--copy-layout` while that layout is showing. **Duplicate layout**
+> alone isn't enough: the copy has no panel, and Herdr won't dock a mod it has already
+> seen.
 
 ## Use it
 
@@ -314,8 +332,13 @@ layouts still need the `{"mod": "photocard"}` block removed by hand.
 
 ## Troubleshooting
 
-- **No panel after installing.** You were on a built-in layout. Follow the steps under
-  [Install](#install), or run the installer with `-CopyLayout` / `--copy-layout`.
+- **No panel after installing, or `unknown command "photocard.settings"`.** Mod commands
+  only work while a copy of the panel is shown. If you are on a built-in layout and one of
+  your own layouts has the panel, switch to it with Ctrl+Shift+L. If none has it, run the
+  installer again with `-CopyLayout` / `--copy-layout`. If you are on your own layout, the
+  panel may be hidden: run **Photocard: show or hide panel**. If that layout has no panel
+  at all, switch to the built-in Herdr layout and run the installer with `-CopyLayout` /
+  `--copy-layout`.
 - **Photos look cropped.** That is **Fill the card**. Choose **Whole photo** in settings to
   see the entire image.
 - **A photo doesn't appear.** Check that it is JPG, PNG, WebP, GIF, BMP or SVG, and run
@@ -343,7 +366,7 @@ layouts still need the `{"mod": "photocard"}` block removed by hand.
 ## Development
 
 ```sh
-npm test            # tests (node:test): the panel's logic, the goal card, the Claude Code hook
+npm test            # tests (node:test): the panel's logic, the goal card, the Claude Code hook, the installer
 npm run coverage    # with a coverage report (80% line minimum)
 ```
 

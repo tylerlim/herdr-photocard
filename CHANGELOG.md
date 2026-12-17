@@ -2,6 +2,17 @@
 
 ## 0.2.0 (unreleased)
 
+**Installers**
+- The built-in layout check and `-CopyLayout` / `--copy-layout` now run whenever Photocard
+  isn't docked in any personal layout yet, not only on the very first copy. Re-running the
+  installer after a non-interactive run or while Herdr wasn't running now warns clearly or
+  clones the layout when `-CopyLayout` / `--copy-layout` is passed.
+- Herdr docks a mod only the first time it sees it, so on such a re-run the installer adds
+  the panel to the new copy of the layout itself. Before, the copy had no panel.
+- Once Photocard is docked in one of your layouts, `-CopyLayout` / `--copy-layout` no
+  longer makes another copy of a built-in layout (which wouldn't have the panel) on every
+  update.
+
 **Fold the panel**
 - The header's hide button is now a fold button. The panel folds to a thin strip, like
   Herdr's sidebar, and the strip's button brings it back at its last width. Before, a
