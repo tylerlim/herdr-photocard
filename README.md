@@ -6,9 +6,10 @@ slide or fade animation. Under the photo, a **Session goal card** follows the ag
 you're looking at: its live status, and for Claude Code its task list, progress and
 sub-agents.
 
-![Photocard: the panel with its Session goal card, next to the settings page](preview.png)
+![Photocard: the panel with its Session goal card (tasks and sub-agents), next to the settings page](preview.png)
 
-- **Your photos:** drop images on the panel, or use **Add photos…** in settings.
+- **Your photos:** drop images on the panel, use **Add photos…** in settings, or show a
+  folder you already keep.
 - **A slideshow:** every 5 s, 30 s, 1 min or 5 min, or off. Photos go in order or shuffled.
 - **A settings page:** the gear on the panel. Changes save as you make them.
 - **A Session goal card:** under the photo, the agent you're looking at and its live
@@ -21,6 +22,19 @@ sub-agents.
   the samples.
 
 Requires the Herdr desktop app (`herdr-app`) 0.1.21 or newer.
+
+**Latest release: [v0.3.0](https://github.com/tylerlim/herdr-photocard/releases/tag/v0.3.0)**
+(2026-12-17). New in 0.3.0:
+- **Your own photo folder:** show the photos of a folder you already keep. Photos you
+  add, change or delete there follow on the panel. See [Use it](#use-it).
+- **Sub-agents on the Session goal card:** the sub-agents Claude Code starts show after
+  the task list, while they run and for 10 minutes after.
+  See [Session goal card](#session-goal-card).
+- **Lists that fold and open:** fold the task list or the sub-agents away, or open a long
+  list in full.
+
+Already installed? Run the installer again to update, as in [Install](#install). Every
+version's changes are in [CHANGELOG.md](CHANGELOG.md).
 
 ## Quick start
 
